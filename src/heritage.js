@@ -67,7 +67,7 @@ function grain(color, variation, repeat = 1) {
   map.magFilter = THREE.LinearFilter
   map.minFilter = THREE.LinearMipmapLinearFilter
   map.needsUpdate = true
-  return new THREE.MeshStandardMaterial({map, color, roughness: 0.84})
+  return new THREE.MeshStandardMaterial({map, bumpMap: map, bumpScale: 0.035, color, roughness: 0.78})
 }
 
 function plaque(k, x, y, z, w, h, yaw, text, bg, top, bottom, coverage = .84) {
@@ -76,23 +76,23 @@ function plaque(k, x, y, z, w, h, yaw, text, bg, top, bottom, coverage = .84) {
     return
   }
   const c = document.createElement('canvas')
-  c.height = 256
+  c.height = 384
   c.width = Math.round(c.height * w / h)
   const ctx = c.getContext('2d')
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, c.width, c.height)
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'center'
-  ctx.font = 'bold 189px STXingkai, KaiTi, STKaiti, "Kaiti SC", FangSong, serif'
-  const g = ctx.createLinearGradient(0, 36, 0, 218)
+  ctx.font = 'bold 284px STXingkai, KaiTi, STKaiti, "Kaiti SC", FangSong, serif'
+  const g = ctx.createLinearGradient(0, 54, 0, 327)
   g.addColorStop(0, top)
   g.addColorStop(.45, bottom)
   g.addColorStop(.68, top)
   g.addColorStop(1, bottom)
   ctx.fillStyle = g
-  ctx.shadowBlur = 7
-  ctx.shadowOffsetX = 4
-  ctx.shadowOffsetY = 7
+  ctx.shadowBlur = 10
+  ctx.shadowOffsetX = 6
+  ctx.shadowOffsetY = 10
   ctx.shadowColor = '#170e09c0'
   Array.from(text).forEach((char, i) => {
     const px = c.width * (.5 + ((i + .5) / text.length - .5) * coverage)
@@ -100,8 +100,8 @@ function plaque(k, x, y, z, w, h, yaw, text, bg, top, bottom, coverage = .84) {
   })
   const map = new THREE.CanvasTexture(c)
   map.colorSpace = THREE.SRGBColorSpace
-  map.anisotropy = 4
-  const panel = new THREE.MeshStandardMaterial({map, roughness:.78})
+  map.anisotropy = 8
+  const panel = new THREE.MeshStandardMaterial({map, roughness:.45, metalness:.32})
   mesh(k, new THREE.PlaneGeometry(w,h), panel, x,y,z,yaw).castShadow = false
 }
 

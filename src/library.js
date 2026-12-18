@@ -26,33 +26,37 @@ function finish(w, h, draw, fallback, luminous = 0) {
 // Glazing has a shadowed head, sky reflections, partly closed blinds and a fine frame.
 // They share a small set of atlases so the whole envelope can be batched.
 function glazing(seed) {
-  return finish(512, 384, c => {
+  return finish(1024, 768, c => {
+    c.save()
+    c.scale(2, 2)
     const g = c.createLinearGradient(0, 0, 0, 384)
-    g.addColorStop(0, '#263e51')
-    g.addColorStop(.17, '#6792aa')
-    g.addColorStop(.44, '#88acb8')
-    g.addColorStop(.77, '#4e7482')
-    g.addColorStop(1, '#365264')
+    g.addColorStop(0, '#203647')
+    g.addColorStop(.17, '#5f8ca5')
+    g.addColorStop(.44, '#83aab8')
+    g.addColorStop(.77, '#456a78')
+    g.addColorStop(1, '#2c4657')
     c.fillStyle = g
     c.fillRect(0, 0, 512, 384)
     for (let i = 0; i < 4; i++) {
       const x = i*128
       const blind = [0,46,0,213,61,0,123,0,32,9,0,0,0][(i*3+seed*4)%13]
-      c.fillStyle = ['#e3eeff0f','#1b2a381a','#bfebfa11','#29303916'][(i+seed)%4]
+      c.fillStyle = ['#e3eeff16','#1b2a3822','#bfebfa18','#2930391c'][(i+seed)%4]
       c.fillRect(x,0,128,384)
       c.fillStyle = '#c4c7c5b8'
       c.fillRect(x,0,128,blind)
       c.fillStyle = '#41586c5a'
       for(let row = 8; row < blind; row+=7) c.fillRect(x,row,128,1.5)
-      c.fillStyle = '#304959'
-      c.fillRect(x,0,7,384)
-      c.fillStyle = '#d8e1df'
+      c.fillStyle = '#253c4b'
+      c.fillRect(x,0,8,384)
+      c.fillStyle = '#dce6e5'
       c.fillRect(x+1,0,3,384)
     }
-    c.fillStyle = '#324e5e'
-    c.fillRect(0,89,512,6)
-    c.fillStyle = '#cddddd'
+    c.fillStyle = '#28404f'
+    c.fillRect(0,89,512,7)
+    c.fillStyle = '#d3e3e3'
     c.fillRect(0,89,512,3)
+    c.fillStyle = '#1b2c3755'
+    c.fillRect(0,224,512,18)
     if(seed===1) {
       c.fillStyle = '#213543'
       c.fillRect(257,95,123,125)
@@ -61,7 +65,8 @@ function glazing(seed) {
       c.fillStyle = '#d4e1e4'
       c.fillRect(257,179,123,4)
     }
-  },'#7195a3',.16)
+    c.restore()
+  },'#7195a3',.18)
 }
 
 function books(seed) {
@@ -93,7 +98,7 @@ function books(seed) {
 export function buildLibrary(kit) {
   const {group, box:B, cylinder:C, block, floor, sign} = kit
   const glass = [0,1,2,3].map(glazing)
-  for(const m of glass){m.roughness=.26;m.metalness=.27;m.envMapIntensity=.72}
+  for(const m of glass){m.roughness=.16;m.metalness=.38;m.envMapIntensity=1.15}
   const stacks = [0,1,2,3].map(books)
   const light = new THREE.MeshBasicMaterial({color:'#ffefc8'})
   const mist = new THREE.MeshStandardMaterial({

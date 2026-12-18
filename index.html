@@ -73,10 +73,14 @@
     <div id="cs-dmg-flash"></div>
     <div id="cs-topbar" class="cs-panel">
       <div class="cs-top-item"><span class="cs-lbl">战区</span><strong id="cs-zone-name">图书馆广场 · A点</strong></div>
-      <div class="cs-top-item"><span class="cs-lbl">模式</span><strong id="cs-bot-badge">靶场巡逻</strong></div>
-      <div class="cs-top-item"><span class="cs-lbl">击杀</span><strong id="cs-kills">0</strong></div>
-      <div class="cs-top-item"><span class="cs-lbl">爆头</span><strong id="cs-hs">0</strong></div>
-      <div class="cs-top-item"><span class="cs-lbl">命中率</span><strong id="cs-acc">0%</strong></div>
+      <div class="cs-score-pill">
+        <span class="cs-ct">CT <strong id="cs-ct-score">0</strong></span>
+        <span class="cs-sep">:</span>
+        <span class="cs-t"><strong id="cs-t-score">0</strong> T</span>
+      </div>
+      <div class="cs-top-item"><strong id="cs-round-num">第 1 局</strong><strong id="cs-round-timer">01:30</strong></div>
+      <div class="cs-top-item"><span class="cs-lbl">敌军</span><strong id="cs-alive-bots">5/5</strong></div>
+      <div class="cs-top-item"><span class="cs-lbl">击杀</span><strong id="cs-kills">0</strong><span class="cs-lbl">爆头</span><strong id="cs-hs">0</strong></div>
     </div>
     <div id="cs-killfeed"></div>
     <div id="cs-crosshair" style="--gap:6px">
@@ -94,7 +98,11 @@
       <span>换弹中…</span>
       <div><i id="cs-reload-fill"></i></div>
     </div>
-    <div id="cs-death-banner" hidden>已被击倒 · 正在重生…</div>
+    <div id="cs-round-banner" hidden></div>
+    <div id="cs-defuse-box" hidden>
+      <span id="cs-defuse-text">按住 E 拆除 C4</span>
+      <div><i id="cs-defuse-fill"></i></div>
+    </div>
     <div id="cs-vitals" class="cs-panel">
       <div class="cs-vital-row">
         <span class="cs-vital-tag">HP</span>
@@ -110,7 +118,7 @@
     <div id="cs-weapon-panel" class="cs-panel">
       <div id="cs-slots">
         <span data-slot="1" class="active">1 AK-47</span>
-        <span data-slot="2">2 USP-S</span>
+        <span data-slot="2">2 沙漠之鹰</span>
         <span data-slot="3">3 蝴蝶刀</span>
       </div>
       <div class="cs-ammo-line">
@@ -118,44 +126,45 @@
         <div><strong id="cs-ammo-mag">30</strong><small id="cs-ammo-reserve">/ 90</small></div>
       </div>
     </div>
-    <div id="cs-tip-strip">ESC 暂停/切换战区 · WASD 移动 · Shift 静步 · Ctrl/C 蹲伏 · Space 跳跃 · 1/2/3/Q 切枪 · R 换弹 · F 连按转蝴蝶刀</div>
-    <div id="cs-overlay" hidden>
-      <div class="cs-menu">
-        <div class="cs-menu-head">
-          <h2>SWJTU CS 实战原型</h2>
-          <span>基于西南交大犀浦校区三维场景</span>
+    <div id="cs-tip-strip">ESC 暂停/切换战区 · WASD 移动 · Shift 静步 · Ctrl/C 蹲伏 · Space 跳跃 · E 拆弹 · 1/2/3/Q 切枪 · R 换弹 · F 转蝴蝶刀/检视</div>
+  </div>
+  <div id="cs-overlay" hidden>
+    <div class="cs-menu">
+      <div class="cs-menu-head">
+        <h2>SWJTU CS 实战对抗</h2>
+        <span>西南交通大学犀浦校区 · 先赢 5 局获胜</span>
+      </div>
+      <div id="cs-match-result" hidden></div>
+      <div class="cs-menu-group">
+        <label>选择作战区域</label>
+        <div id="cs-zone-select" class="cs-seg">
+          <button type="button" data-zone="library" class="active">图书馆广场 · A点</button>
+          <button type="button" data-zone="southgate">南门大道 · B点</button>
+          <button type="button" data-zone="teaching2">二教前广场 · 中路</button>
         </div>
-        <div class="cs-menu-group">
-          <label>选择作战区域</label>
-          <div id="cs-zone-select" class="cs-seg">
-            <button data-zone="library" class="active">图书馆广场 · A点</button>
-            <button data-zone="southgate">南门大道 · B点</button>
-            <button data-zone="teaching2">二教前广场 · 中路</button>
-          </div>
+      </div>
+      <div class="cs-menu-group">
+        <label>比赛模式</label>
+        <div id="cs-bot-mode" class="cs-seg">
+          <button type="button" data-bot-mode="round" class="active">正式回合对抗（5人 + C4）</button>
+          <button type="button" data-bot-mode="practice">靶场热身（无限目标）</button>
         </div>
-        <div class="cs-menu-group">
-          <label>Bot AI 模式</label>
-          <div id="cs-bot-mode" class="cs-seg">
-            <button data-bot-mode="patrol" class="active">靶场巡逻（不还击）</button>
-            <button data-bot-mode="combat">实战对抗（Bot 还击）</button>
-          </div>
-        </div>
-        <div class="cs-menu-keys">
-          <span><b>左键</b> 开火 / 蝴蝶刀轻挥</span>
-          <span><b>右键</b> 蝴蝶刀重击</span>
-          <span><b>WASD</b> 移动</span>
-          <span><b>Space</b> 跳跃</span>
-          <span><b>Shift</b> 静步</span>
-          <span><b>Ctrl / C</b> 蹲伏</span>
-          <span><b>1 / 2 / 3 / Q</b> 切换武器</span>
-          <span><b>R</b> 换弹</span>
-          <span><b>F</b> 连按转蝴蝶刀 / 检视</span>
-        </div>
-        <div class="cs-menu-actions">
-          <button id="cs-resume" class="cs-btn-primary">点击进入战斗（锁定鼠标）</button>
-          <button id="cs-reset" class="cs-btn-sec">重置战局</button>
-          <button id="cs-exit" class="cs-btn-sec">返回校园漫游</button>
-        </div>
+      </div>
+      <div class="cs-menu-keys">
+        <span><b>左键</b> 开火 / 蝴蝶刀轻挥</span>
+        <span><b>右键</b> 蝴蝶刀重击</span>
+        <span><b>WASD</b> 移动</span>
+        <span><b>Space</b> 跳跃</span>
+        <span><b>Shift</b> 静步</span>
+        <span><b>Ctrl / C</b> 蹲伏</span>
+        <span><b>1 / 2 / 3 / Q</b> 切换武器</span>
+        <span><b>R</b> 换弹 · <b>E</b> 拆弹</span>
+        <span><b>F</b> 转蝴蝶刀 / 检视</span>
+      </div>
+      <div class="cs-menu-actions">
+        <button type="button" id="cs-resume" class="cs-btn-primary">点击进入战斗（锁定鼠标）</button>
+        <button type="button" id="cs-reset" class="cs-btn-sec">重新开局</button>
+        <button type="button" id="cs-exit" class="cs-btn-sec">返回校园漫游</button>
       </div>
     </div>
   </div>

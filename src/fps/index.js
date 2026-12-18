@@ -4,7 +4,7 @@ import { createArena } from './arena.js'
 import { createHud } from './hud.js'
 import { createController } from './controller.js'
 
-export function createCsMode({ scene, camera, canvas, world, nav, tex }) {
+export function createCsMode({ scene, camera, canvas, world, nav, tex, life }) {
   const audio = createAudio()
   const viewmodel = createViewmodel(scene.environment, audio)
   const arena = createArena(scene, world, tex)
@@ -13,7 +13,7 @@ export function createCsMode({ scene, camera, canvas, world, nav, tex }) {
   const hud = createHud({
     onResume: () => controller?.requestLock(),
     onZoneChange: zoneKey => controller?.spawnAt(zoneKey),
-    onBotModeChange: combat => arena.setCombatBots(combat),
+    onModeChange: roundMode => controller?.setRoundMode(roundMode),
     onReset: () => controller?.resetMatch(),
     onExit: () => exit(),
   })
@@ -27,6 +27,7 @@ export function createCsMode({ scene, camera, canvas, world, nav, tex }) {
     viewmodel,
     audio,
     hud,
+    life,
   })
 
   function enter(zoneKey = 'library') {

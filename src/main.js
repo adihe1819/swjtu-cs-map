@@ -85,7 +85,7 @@ async function start(){
   const draft=drawing(scene)
   const query=new URLSearchParams(location.search)
   const home=residence({room,nav,camera,draft,canvas,query})
-  fps=createCsMode({scene,camera,canvas,world,nav,tex})
+  fps=createCsMode({scene,camera,canvas,world,nav,tex,life})
   window.addEventListener('resize',()=>fps.resize())
   let spring=false
   function changeSeason(on){

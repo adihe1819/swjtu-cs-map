@@ -61,7 +61,7 @@
    - 来源：[StarKnightt/counter-strike-in-browser](https://github.com/StarKnightt/counter-strike-in-browser)
    - 许可：MIT License（仅程序化 Blender 导出模型，不含任何 Valve / CS 官方资产）
 2. **枪械与战斗音效（[src/assets/sfx/](src/assets/sfx/)）**
-   - `ak47_fire.ogg`、`ak47_reload_1..3.ogg`、`brass_1..2.ogg`、`headshot.ogg`、`impact_flesh_1.ogg`、`impact_concrete_1..2.ogg`、`knife_swing.ogg`、`knife_wall.ogg`、`knife_flesh_1.ogg`、`hurt.ogg`、`bodyfall.ogg`、`step_concrete_1..3.ogg`：来自 [StarKnightt/counter-strike-in-browser](https://github.com/StarKnightt/counter-strike-in-browser) 整理的 Freesound 贡献者录音（CC0 1.0 Public Domain，原作者包括 ninebilly、serøutōnin--deprivəd、MadPanCake、u1769092、pushkin、Shamewap、nicktermer、sillygrizzlies、florianreichelt、GrayJoy、leonelmail 等）。
-   - `usp_silenced.ogg`、`usp_reload.ogg`、`dry_fire.ogg`：来自 [Deases/GunLib](https://github.com/Deases/GunLib)（CC0 1.0 Public Domain）。
+   - `ak47_fire.ogg`、`ak47_reload_1..3.ogg`、`brass_1..2.ogg`、`headshot.ogg`、`impact_flesh_1.ogg`、`impact_concrete_1..2.ogg`、`knife_swing.ogg`、`knife_wall.ogg`、`knife_flesh_1.ogg`、`hurt.ogg`、`bodyfall.ogg`、`step_concrete_1..3.ogg`、`c4_key_1.ogg`、`c4_explode.ogg`：来自 [StarKnightt/counter-strike-in-browser](https://github.com/StarKnightt/counter-strike-in-browser) 整理的 Freesound 贡献者录音（CC0 1.0 Public Domain，原作者包括 ninebilly、serøutōnin--deprivəd、MadPanCake、u1769092、pushkin、Shamewap、nicktermer、sillygrizzlies、florianreichelt、GrayJoy、leonelmail、Ultra-Edward、V-ktor 等）。
+   - `deagle_shot.ogg`、`usp_silenced.ogg`、`usp_reload.ogg`、`dry_fire.ogg`：来自 [Deases/GunLib](https://github.com/Deases/GunLib)（CC0 1.0 Public Domain）。
 3. **建筑与路面 PBR 法线/漫反射贴图（[src/assets/pbr/](src/assets/pbr/)）**
    - 来自 [Poly Haven](https://polyhaven.com/license)（CC0 1.0 Public Domain）：`red_brick_03`、`concrete_wall_006`、`wood_planks`、`pavement_03`（nor_gl）、`asphalt_02`（nor_gl），已缩放至 512×512 WebP 以优化单文件打包体积。

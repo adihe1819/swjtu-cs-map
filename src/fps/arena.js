@@ -18,12 +18,11 @@ export const ZONES = {
       { x: 6, z: -60, w: 1.3, h: 1.05, d: 1.3, style: 'steel' },
     ],
     bots: [
-      { name: 'Bot · 犀湖左翼', path: [[-14, -52], [-18, -42]], speed: 2.1 },
-      { name: 'Bot · 犀湖右翼', path: [[14, -52], [18, -42]], speed: 2.1 },
-      { name: 'Bot · 图书馆台阶', path: [[-10, -36], [10, -36]], speed: 2.3 },
-      { name: 'Bot · 西侧广场', path: [[-20, -58], [-12, -68]], speed: 1.9 },
-      { name: 'Bot · 东侧广场', path: [[20, -58], [12, -68]], speed: 1.9 },
-      { name: 'Bot · 中路架点', path: [[-4, -42], [4, -42]], speed: 1.8 },
+      { name: 'T · 犀湖左翼', path: [[-14, -52], [-18, -42]], speed: 2.1 },
+      { name: 'T · 犀湖右翼', path: [[14, -52], [18, -42]], speed: 2.1 },
+      { name: 'T · 图书馆台阶', path: [[-10, -36], [10, -36]], speed: 2.3 },
+      { name: 'T · 西侧包抄', path: [[-20, -58], [-12, -68]], speed: 1.9 },
+      { name: 'T · 东侧架点', path: [[20, -58], [12, -68]], speed: 1.9 },
     ],
   },
   southgate: {
@@ -40,11 +39,11 @@ export const ZONES = {
       { x: 478, z: -120, w: 1.5, h: 1.6, d: 1.5, style: 'wood' },
     ],
     bots: [
-      { name: 'Bot · 南门前点', path: [[504, -113], [496, -104]], speed: 2.0 },
-      { name: 'Bot · B点右翼', path: [[496, -122], [490, -113]], speed: 2.1 },
-      { name: 'Bot · 机车外侧', path: [[476, -113], [468, -102]], speed: 2.2 },
-      { name: 'Bot · 南大道远端', path: [[468, -124], [476, -113]], speed: 2.0 },
-      { name: 'Bot · B点协防', path: [[496, -104], [496, -122]], speed: 1.9 },
+      { name: 'T · 南门前点', path: [[504, -113], [496, -104]], speed: 2.0 },
+      { name: 'T · B点右翼', path: [[496, -122], [490, -113]], speed: 2.1 },
+      { name: 'T · 机车外侧', path: [[476, -113], [468, -102]], speed: 2.2 },
+      { name: 'T · 南大道远端', path: [[468, -124], [476, -113]], speed: 2.0 },
+      { name: 'T · B点协防', path: [[496, -104], [496, -122]], speed: 1.9 },
     ],
   },
   teaching2: {
@@ -59,11 +58,11 @@ export const ZONES = {
       { x: 210, z: -68, w: 2.2, h: 1.1, d: 1.1, style: 'steel' },
     ],
     bots: [
-      { name: 'Bot · 二教西侧', path: [[198, -76], [196, -64]], speed: 2.1 },
-      { name: 'Bot · 二教东侧', path: [[222, -76], [224, -64]], speed: 2.1 },
-      { name: 'Bot · 门厅前横移', path: [[196, -64], [224, -64]], speed: 2.4 },
-      { name: 'Bot · 连廊侦察', path: [[202, -62], [218, -62]], speed: 2.0 },
-      { name: 'Bot · 中路前压', path: [[210, -72], [210, -62]], speed: 1.85 },
+      { name: 'T · 二教西侧', path: [[198, -76], [196, -64]], speed: 2.1 },
+      { name: 'T · 二教东侧', path: [[222, -76], [224, -64]], speed: 2.1 },
+      { name: 'T · 门厅前横移', path: [[196, -64], [224, -64]], speed: 2.4 },
+      { name: 'T · 连廊侦察', path: [[202, -62], [218, -62]], speed: 2.0 },
+      { name: 'T · 中路前压', path: [[210, -72], [210, -62]], speed: 1.85 },
     ],
   },
 }
@@ -161,6 +160,24 @@ export function createArena(scene, world, tex = null) {
   const fxLayer = new T.Group()
   csGroup.add(crateLayer, botLayer, fxLayer)
 
+  // Planted C4 prop
+  const c4Group = new T.Group()
+  const c4Body = new T.Mesh(
+    new T.BoxGeometry(0.18, 0.08, 0.13),
+    new T.MeshStandardMaterial({ color: 0x3f4c36, roughness: 0.7 }),
+  )
+  const c4Pad = new T.Mesh(
+    new T.BoxGeometry(0.08, 0.015, 0.06),
+    new T.MeshStandardMaterial({ color: 0x1e242a, roughness: 0.4 }),
+  )
+  c4Pad.position.set(0, 0.045, 0)
+  const c4LedMat = new T.MeshBasicMaterial({ color: 0xff2222 })
+  const c4Led = new T.Mesh(new T.SphereGeometry(0.018, 8, 8), c4LedMat)
+  c4Led.position.set(0.055, 0.055, -0.025)
+  c4Group.add(c4Body, c4Pad, c4Led)
+  c4Group.visible = false
+  csGroup.add(c4Group)
+
   const texCache = new Map()
   const ironFrameMat = new T.MeshStandardMaterial({ color: 0x24292e, roughness: 0.45, metalness: 0.7 })
 
@@ -183,15 +200,16 @@ export function createArena(scene, world, tex = null) {
   }
 
   const botMats = {
-    body: new T.MeshStandardMaterial({ color: 0x384a3c, roughness: 0.78 }),
-    armor: new T.MeshStandardMaterial({ color: 0x20262b, roughness: 0.6, metalness: 0.12 }),
-    pouch: new T.MeshStandardMaterial({ color: 0x4b5343, roughness: 0.82 }),
+    body: new T.MeshStandardMaterial({ color: 0x454138, roughness: 0.8 }),
+    armor: new T.MeshStandardMaterial({ color: 0x22262a, roughness: 0.6, metalness: 0.12 }),
+    pouch: new T.MeshStandardMaterial({ color: 0x5c4c36, roughness: 0.82 }),
     head: new T.MeshStandardMaterial({ color: 0xd5a988, roughness: 0.7 }),
-    helmet: new T.MeshStandardMaterial({ color: 0x293238, roughness: 0.46, metalness: 0.28 }),
+    helmet: new T.MeshStandardMaterial({ color: 0x2a2623, roughness: 0.5, metalness: 0.2 }),
     visor: new T.MeshStandardMaterial({ color: 0x16242f, roughness: 0.16, metalness: 0.85 }),
     gun: new T.MeshStandardMaterial({ color: 0x171a1d, roughness: 0.36, metalness: 0.72 }),
     gunWood: new T.MeshStandardMaterial({ color: 0x6f3c1e, roughness: 0.62 }),
     muzzle: new T.MeshBasicMaterial({ color: 0xffd27a }),
+    c4Pack: new T.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.65 }),
   }
 
   const sparkGeo = new T.BoxGeometry(0.045, 0.045, 0.045)
@@ -204,7 +222,7 @@ export function createArena(scene, world, tex = null) {
   })
 
   let currentZoneKey = 'library'
-  let combatBots = false
+  let roundMode = true
   let crateColliders = []
   let crateMeshes = []
   let bots = []
@@ -212,6 +230,17 @@ export function createArena(scene, world, tex = null) {
   const sparks = []
   const holes = []
   const losRay = new T.Raycaster()
+
+  let liveElapsed = 0
+  const c4 = {
+    planted: false,
+    defused: false,
+    exploded: false,
+    pos: new T.Vector3(),
+    timer: 35.0,
+    beepAccum: 0,
+    plantHold: 0,
+  }
 
   function clearGroup(g) {
     while (g.children.length) {
@@ -239,6 +268,10 @@ export function createArena(scene, world, tex = null) {
     padL.position.set(-0.165, 0.75, 0)
     const padR = new T.Mesh(new T.BoxGeometry(0.08, 0.07, 0.12), botMats.armor)
     padR.position.set(0.165, 0.75, 0)
+
+    const c4Pack = new T.Mesh(new T.BoxGeometry(0.16, 0.18, 0.07), botMats.c4Pack)
+    c4Pack.position.set(0, 0.63, 0.12)
+    c4Pack.visible = false
 
     const head = new T.Mesh(new T.SphereGeometry(0.095, 12, 10), botMats.head.clone())
     head.position.y = 0.89
@@ -311,7 +344,7 @@ export function createArena(scene, world, tex = null) {
     hpBg.visible = false
     hpFill.visible = false
 
-    pivot.add(torso, pouchL, pouchR, padL, padR, head, helmet, visor, legL, legR, armL, armR, gunGroup)
+    pivot.add(torso, pouchL, pouchR, padL, padR, c4Pack, head, helmet, visor, legL, legR, armL, armR, gunGroup)
     group.add(hpBg, hpFill)
     botLayer.add(group)
 
@@ -331,6 +364,7 @@ export function createArena(scene, world, tex = null) {
       head,
       legL,
       legR,
+      c4Pack,
       botFlash,
       hpBg,
       hpFill,
@@ -338,6 +372,7 @@ export function createArena(scene, world, tex = null) {
       hp: 100,
       maxHp: 100,
       alive: true,
+      isCarrier: false,
       respawnTimer: 0,
       flashTimer: 0,
       muzzleTimer: 0,
@@ -386,7 +421,6 @@ export function createArena(scene, world, tex = null) {
       crateLayer.add(mesh)
       crateMeshes.push(mesh)
 
-      // Subtle iron corner cap on wood crates
       if (c.style === 'wood') {
         const cap = new T.Mesh(new T.BoxGeometry(c.w + 0.03, 0.05, c.d + 0.03), ironFrameMat)
         cap.position.set(c.x, baseH / METRES + hWorld - 0.025, c.z)
@@ -407,7 +441,58 @@ export function createArena(scene, world, tex = null) {
       bots.push(buildBot(cfg, idx))
     })
 
+    resetC4()
     return zone
+  }
+
+  function resetC4() {
+    c4.planted = false
+    c4.defused = false
+    c4.exploded = false
+    c4.timer = 35.0
+    c4.beepAccum = 0
+    c4.plantHold = 0
+    liveElapsed = 0
+    c4Group.visible = false
+  }
+
+  function startRound(zoneKey, isRoundMode) {
+    roundMode = !!isRoundMode
+    if (zoneKey && zoneKey !== currentZoneKey) {
+      setZone(zoneKey)
+    } else {
+      resetBots()
+      resetC4()
+    }
+    bots.forEach((b, i) => {
+      b.isCarrier = roundMode && i === 0
+      b.c4Pack.visible = b.isCarrier
+    })
+  }
+
+  function plantC4AtSite() {
+    const zone = ZONES[currentZoneKey] || ZONES.library
+    const mark = zone.siteMark || { x: zone.spawn.x, z: zone.spawn.z }
+    const py = world.height(mark.x, mark.z) / METRES
+    c4.planted = true
+    c4.defused = false
+    c4.exploded = false
+    c4.timer = 35.0
+    c4.beepAccum = 0
+    c4.pos.set(mark.x, py + 0.04, mark.z)
+    c4Group.position.copy(c4.pos)
+    c4Group.visible = true
+    for (const b of bots) {
+      b.isCarrier = false
+      b.c4Pack.visible = false
+    }
+  }
+
+  function defuseC4() {
+    if (!c4.planted || c4.defused) return false
+    c4.defused = true
+    c4LedMat.color.setHex(0x38bdf8)
+    return true
   }
 
   function spawnTracer(from, to, color = 0xffe49e) {
@@ -470,7 +555,7 @@ export function createArena(scene, world, tex = null) {
 
     if (bot.hp <= 0) {
       bot.alive = false
-      bot.respawnTimer = 3.5
+      bot.respawnTimer = 3.0
       bot.fallAngle = 0
       bot.botFlash.visible = false
       bot.hpBg.visible = false
@@ -481,7 +566,8 @@ export function createArena(scene, world, tex = null) {
   }
 
   function resetBots() {
-    for (const bot of bots) {
+    for (let i = 0; i < bots.length; i++) {
+      const bot = bots[i]
       const [sx, sz] = bot.path[0]
       bot.hp = bot.maxHp
       bot.alive = true
@@ -498,6 +584,7 @@ export function createArena(scene, world, tex = null) {
       bot.torso.material.emissive.setHex(0)
       bot.head.material.emissive.setHex(0)
       bot.targetIdx = 1 % bot.path.length
+      bot.fireCooldown = 0.9 + Math.random() * 1.1
     }
   }
 
@@ -509,10 +596,33 @@ export function createArena(scene, world, tex = null) {
     return out
   }
 
+  function getAliveBotCount() {
+    let n = 0
+    for (const b of bots) if (b.alive) n++
+    return n
+  }
+
+  function getTotalBotCount() {
+    return bots.length
+  }
+
+  function getC4State() {
+    return {
+      planted: c4.planted,
+      defused: c4.defused,
+      exploded: c4.exploded,
+      pos: c4.pos,
+      timer: c4.timer,
+      carrierAlive: bots.some(b => b.alive && b.isCarrier),
+    }
+  }
+
   const eyeTmp = new T.Vector3()
   const dirTmp = new T.Vector3()
 
-  function update(dt, playerPos, onPlayerHit) {
+  function update(dt, playerPos, callbacks = {}) {
+    const { canFight = true, onPlayerHit, onC4Planted, onC4Beep, onC4Explode } = callbacks
+
     for (let i = tracers.length - 1; i >= 0; i--) {
       const tr = tracers[i]
       tr.life -= dt
@@ -539,6 +649,31 @@ export function createArena(scene, world, tex = null) {
       }
     }
 
+    if (canFight && roundMode) {
+      liveElapsed += dt
+    }
+
+    // Planted C4 countdown & accelerating beep
+    if (c4.planted && !c4.defused && !c4.exploded) {
+      c4.timer = Math.max(0, c4.timer - dt)
+      const interval = Math.max(0.18, Math.min(1.0, 0.18 + (c4.timer / 35.0) * 0.82))
+      c4.beepAccum += dt
+      c4LedMat.color.setHex(c4.beepAccum < interval * 0.28 ? 0xff2a2a : 0x450a0a)
+      if (c4.beepAccum >= interval) {
+        c4.beepAccum = 0
+        onC4Beep?.(c4.timer < 10)
+      }
+      if (c4.timer <= 0) {
+        c4.exploded = true
+        c4Group.visible = false
+        onC4Explode?.(c4.pos)
+      }
+    }
+
+    const zone = ZONES[currentZoneKey] || ZONES.library
+    const siteX = zone.siteMark?.x ?? zone.spawn.x
+    const siteZ = zone.siteMark?.z ?? zone.spawn.z
+
     for (const bot of bots) {
       if (bot.flashTimer > 0) {
         bot.flashTimer -= dt
@@ -555,37 +690,67 @@ export function createArena(scene, world, tex = null) {
       if (!bot.alive) {
         bot.fallAngle = Math.min(Math.PI * 0.48, bot.fallAngle + dt * 5.2)
         bot.pivot.rotation.x = -bot.fallAngle
-        bot.respawnTimer -= dt
-        if (bot.respawnTimer <= 0) {
-          const [sx, sz] = bot.path[0]
-          bot.hp = bot.maxHp
-          bot.alive = true
-          bot.fallAngle = 0
-          bot.pivot.rotation.x = 0
-          bot.group.position.set(sx, world.height(sx, sz) / METRES, sz)
-          bot.targetIdx = 1 % bot.path.length
+        if (!roundMode) {
+          bot.respawnTimer -= dt
+          if (bot.respawnTimer <= 0) {
+            const [sx, sz] = bot.path[0]
+            bot.hp = bot.maxHp
+            bot.alive = true
+            bot.fallAngle = 0
+            bot.pivot.rotation.x = 0
+            bot.group.position.set(sx, world.height(sx, sz) / METRES, sz)
+            bot.targetIdx = 1 % bot.path.length
+          }
         }
         continue
       }
 
-      const [tx, tz] = bot.path[bot.targetIdx]
-      const dx = tx - bot.group.position.x
-      const dz = tz - bot.group.position.z
-      const dist = Math.hypot(dx, dz)
+      if (canFight) {
+        let tx
+        let tz
+        let plantingHere = false
+        if (roundMode && bot.isCarrier && !c4.planted && liveElapsed > 8.0) {
+          tx = siteX
+          tz = siteZ
+          if (Math.hypot(tx - bot.group.position.x, tz - bot.group.position.z) < 2.2) {
+            plantingHere = true
+          }
+        } else {
+          ;[tx, tz] = bot.path[bot.targetIdx]
+        }
 
-      if (dist < 0.25) {
-        bot.targetIdx = (bot.targetIdx + 1) % bot.path.length
-      } else {
-        const step = Math.min(dist, bot.speed * dt)
-        bot.group.position.x += (dx / dist) * step
-        bot.group.position.z += (dz / dist) * step
-        bot.group.position.y = world.height(bot.group.position.x, bot.group.position.z) / METRES
+        if (plantingHere) {
+          bot.legL.rotation.x = 0
+          bot.legR.rotation.x = 0
+          c4.plantHold += dt
+          if (c4.plantHold >= 2.4) {
+            plantC4AtSite()
+            onC4Planted?.()
+          }
+        } else {
+          const dx = tx - bot.group.position.x
+          const dz = tz - bot.group.position.z
+          const dist = Math.hypot(dx, dz)
+
+          if (dist < 0.25) {
+            bot.targetIdx = (bot.targetIdx + 1) % bot.path.length
+          } else {
+            const step = Math.min(dist, bot.speed * dt)
+            bot.group.position.x += (dx / dist) * step
+            bot.group.position.z += (dz / dist) * step
+            bot.group.position.y = world.height(bot.group.position.x, bot.group.position.z) / METRES
+          }
+
+          bot.walkPhase += dt * 7.5
+          const swing = Math.sin(bot.walkPhase) * 0.38
+          bot.legL.rotation.x = swing
+          bot.legR.rotation.x = -swing
+
+          if (dist > 0.05 && (!roundMode || !playerPos)) {
+            bot.pivot.rotation.y = Math.atan2(-dx, -dz)
+          }
+        }
       }
-
-      bot.walkPhase += dt * 7.5
-      const swing = Math.sin(bot.walkPhase) * 0.38
-      bot.legL.rotation.x = swing
-      bot.legR.rotation.x = -swing
 
       if (playerPos) {
         bot.hpBg.lookAt(playerPos)
@@ -594,7 +759,7 @@ export function createArena(scene, world, tex = null) {
         const pdz = playerPos.z - bot.group.position.z
         const pDist = Math.hypot(pdx, pdz)
 
-        if (combatBots && pDist < 55) {
+        if (canFight && roundMode && pDist < 55) {
           bot.pivot.rotation.y = Math.atan2(-pdx, -pdz)
           bot.fireCooldown -= dt
           if (bot.fireCooldown <= 0) {
@@ -617,15 +782,13 @@ export function createArena(scene, world, tex = null) {
                   .normalize()
                 const end = eyeTmp.clone().addScaledVector(aim, targetDist)
                 spawnTracer(eyeTmp, end, 0xff5e4d)
-                const hitChance = Math.max(0.18, 0.55 - targetDist * 0.008)
+                const hitChance = Math.max(0.16, 0.48 - targetDist * 0.007)
                 if (Math.random() < hitChance) {
                   onPlayerHit?.(8 + Math.floor(Math.random() * 6))
                 }
               }
             }
           }
-        } else if (dist > 0.05) {
-          bot.pivot.rotation.y = Math.atan2(-dx, -dz)
         }
       }
     }
@@ -635,8 +798,8 @@ export function createArena(scene, world, tex = null) {
     csGroup.visible = !!on
   }
 
-  function setCombatBots(on) {
-    combatBots = !!on
+  function setRoundMode(on) {
+    roundMode = !!on
   }
 
   function getZone() {
@@ -655,11 +818,16 @@ export function createArena(scene, world, tex = null) {
     group: csGroup,
     setZone,
     setVisible,
-    setCombatBots,
+    setRoundMode,
+    startRound,
+    defuseC4,
     getZone,
     getCrateColliders,
     getBotHitMeshes,
     getCrateMeshes,
+    getAliveBotCount,
+    getTotalBotCount,
+    getC4State,
     damageBot,
     resetBots,
     spawnTracer,

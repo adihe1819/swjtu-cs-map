@@ -627,11 +627,14 @@ export function addLife(scene,world) {
       const x=p.x+f*(q.x-p.x)+w*a.lane,z=p.z+f*(q.z-p.z)-u*a.lane
       center.set(x,.52,z)
       const d=center.distanceToSquared(camera.position)
+      const yaw=Math.atan2(u,w)
+      if(car||cart||bike){
+        a.wx=x;a.wz=z;a.wy=world.height(x,z);a.yaw=yaw;a.near=(d<=160**2)
+      }
       if(d>(motor?340:240)**2)continue
       center.y=(world.height(x,z)+(type==='run'?.035:0))*unit
       bounds.radius=motor?2.4:1.25
       if(!frustum.intersectsSphere(bounds))continue
-      const yaw=Math.atan2(u,w)
       facing.setFromAxisAngle(up,yaw)
       const size=(motor?1:a.height)*unit
       root.compose(center,facing,scale.setScalar(size))
@@ -650,5 +653,19 @@ export function addLife(scene,world) {
     }
     end()
   }
-  return {group,update}
+  function getColliders() {
+    const out=[]
+    if(!group.visible)return out
+    for(const a of members){
+      if(a.wx==null||!a.near)continue
+      const t=a.type
+      if(t!=='car'&&t!=='cart'&&t!=='bike')continue
+      const halfW=(t==='car'?1.05:t==='cart'?.95:.45)*unit
+      const halfL=(t==='car'?2.35:t==='cart'?2.45:.95)*unit
+      const h=t==='cart'?2.15:1.55
+      out.push({x:a.wx,z:a.wz,baseMeters:a.wy,topMeters:a.wy+h,halfW,halfL,cos:cos(a.yaw),sin:sin(a.yaw),type:t})
+    }
+    return out
+  }
+  return {group,update,getColliders}
 }

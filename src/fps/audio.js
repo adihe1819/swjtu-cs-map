@@ -16,9 +16,11 @@ import bodyfallUrl from '../assets/sfx/bodyfall.ogg?url'
 import step1Url from '../assets/sfx/step_concrete_1.ogg?url'
 import step2Url from '../assets/sfx/step_concrete_2.ogg?url'
 import step3Url from '../assets/sfx/step_concrete_3.ogg?url'
-import uspSilencedUrl from '../assets/sfx/usp_silenced.ogg?url'
-import uspReloadUrl from '../assets/sfx/usp_reload.ogg?url'
+import deagleShotUrl from '../assets/sfx/deagle_shot.ogg?url'
+import deagleReloadUrl from '../assets/sfx/usp_reload.ogg?url'
 import dryFireUrl from '../assets/sfx/dry_fire.ogg?url'
+import c4KeyUrl from '../assets/sfx/c4_key_1.ogg?url'
+import c4ExplodeUrl from '../assets/sfx/c4_explode.ogg?url'
 
 const SFX_URLS = {
   ak47_fire: ak47FireUrl,
@@ -39,9 +41,11 @@ const SFX_URLS = {
   step_1: step1Url,
   step_2: step2Url,
   step_3: step3Url,
-  usp_silenced: uspSilencedUrl,
-  usp_reload: uspReloadUrl,
+  deagle_shot: deagleShotUrl,
+  deagle_reload: deagleReloadUrl,
   dry_fire: dryFireUrl,
+  c4_key: c4KeyUrl,
+  c4_explode: c4ExplodeUrl,
 }
 
 export function createAudio() {
@@ -159,12 +163,14 @@ export function createAudio() {
       }
       const brassKey = Math.random() < 0.5 ? 'brass_1' : 'brass_2'
       playBuf(brassKey, { gain: 0.22, rate: 1.05, delay: 0.38 })
-    } else if (weaponId === 'usps') {
-      const ok = playBuf('usp_silenced', { gain: 0.64, rate: 1.05, rateJitter: 0.04 })
+    } else if (weaponId === 'deagle') {
+      const ok = playBuf('deagle_shot', { gain: 0.78, rate: 1.0, rateJitter: 0.03 })
       if (!ok) {
-        noiseBurst({ duration: 0.075, freq: 2400, type: 'highpass', q: 0.9, gain: 0.18 })
-        tone({ freqStart: 320, freqEnd: 110, duration: 0.055, type: 'sine', gain: 0.14 })
+        noiseBurst({ duration: 0.16, freq: 920, type: 'bandpass', q: 0.7, gain: 0.38 })
+        tone({ freqStart: 150, freqEnd: 40, duration: 0.12, type: 'sawtooth', gain: 0.28 })
       }
+      const brassKey = Math.random() < 0.5 ? 'brass_1' : 'brass_2'
+      playBuf(brassKey, { gain: 0.24, rate: 0.96, delay: 0.34 })
     } else {
       const ok = playBuf('knife_swing', { gain: isHeavy ? 0.65 : 0.48, rate: isHeavy ? 0.82 : 1.08 })
       if (!ok) {
@@ -180,8 +186,8 @@ export function createAudio() {
   }
 
   function playReload(weaponId = 'ak47') {
-    if (weaponId === 'usps') {
-      if (playBuf('usp_reload', { gain: 0.55, rate: 1.0 })) return
+    if (weaponId === 'deagle') {
+      if (playBuf('deagle_reload', { gain: 0.62, rate: 0.96 })) return
     } else if (buffers.has('ak47_reload_1')) {
       playBuf('ak47_reload_1', { gain: 0.56, delay: 0.05 })
       playBuf('ak47_reload_2', { gain: 0.6, delay: 0.85 })
@@ -252,6 +258,46 @@ export function createAudio() {
     }
   }
 
+  function playC4Beep(urgent = false) {
+    tone({
+      freqStart: urgent ? 2900 : 2550,
+      freqEnd: urgent ? 2850 : 2500,
+      duration: urgent ? 0.06 : 0.075,
+      type: 'sine',
+      gain: urgent ? 0.2 : 0.16,
+    })
+  }
+
+  function playC4Plant() {
+    if (!playBuf('c4_key', { gain: 0.55, rate: 1.0 })) {
+      tone({ freqStart: 1800, freqEnd: 1800, duration: 0.05, type: 'square', gain: 0.1 })
+    }
+  }
+
+  function playC4DefuseTick() {
+    if (!playBuf('c4_key', { gain: 0.45, rate: 1.25 })) {
+      tone({ freqStart: 2200, freqEnd: 2200, duration: 0.04, type: 'square', gain: 0.08 })
+    }
+  }
+
+  function playC4Explode() {
+    if (!playBuf('c4_explode', { gain: 0.85, rate: 1.0 })) {
+      noiseBurst({ duration: 0.35, freq: 260, type: 'lowpass', q: 0.7, gain: 0.5 })
+      tone({ freqStart: 110, freqEnd: 28, duration: 0.4, type: 'sawtooth', gain: 0.4 })
+    }
+  }
+
+  function playRoundResult(won) {
+    if (won) {
+      tone({ freqStart: 523, freqEnd: 523, duration: 0.09, type: 'triangle', gain: 0.12, delay: 0.02 })
+      tone({ freqStart: 659, freqEnd: 659, duration: 0.11, type: 'triangle', gain: 0.12, delay: 0.12 })
+      tone({ freqStart: 784, freqEnd: 784, duration: 0.18, type: 'triangle', gain: 0.14, delay: 0.23 })
+    } else {
+      tone({ freqStart: 392, freqEnd: 349, duration: 0.14, type: 'triangle', gain: 0.12, delay: 0.02 })
+      tone({ freqStart: 311, freqEnd: 262, duration: 0.24, type: 'triangle', gain: 0.12, delay: 0.18 })
+    }
+  }
+
   function unlock() {
     ensure()
   }
@@ -267,5 +313,10 @@ export function createAudio() {
     playKill,
     playFootstep,
     playHurt,
+    playC4Beep,
+    playC4Plant,
+    playC4DefuseTick,
+    playC4Explode,
+    playRoundResult,
   }
 }

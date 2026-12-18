@@ -38,25 +38,25 @@ export const WEAPONS = {
     sprayPattern: akSprayPattern(),
     range: 220,
   },
-  usps: {
-    id: 'usps',
+  deagle: {
+    id: 'deagle',
     slot: 2,
-    name: 'USP-S',
-    label: 'USP-S 消音',
+    name: '沙漠之鹰',
+    label: '沙漠之鹰 · 银铬',
     mode: 'semi',
-    rpm: 380,
-    magSize: 12,
-    reserveMax: 48,
-    reloadTime: 1.55,
-    damage: 34,
-    headshotMult: 3.1,
-    moveSpeed: 6.3,
-    spreadBase: 0.0022,
-    spreadMove: 0.018,
-    spreadAir: 0.045,
-    recoilPitch: 0.015,
-    recoilYaw: 0.005,
-    range: 160,
+    rpm: 267,
+    magSize: 7,
+    reserveMax: 35,
+    reloadTime: 2.1,
+    damage: 53,
+    headshotMult: 4.0,
+    moveSpeed: 6.1,
+    spreadBase: 0.0028,
+    spreadMove: 0.028,
+    spreadAir: 0.065,
+    recoilPitch: 0.052,
+    recoilYaw: 0.014,
+    range: 200,
   },
   butterfly: {
     id: 'butterfly',
@@ -120,6 +120,18 @@ function makeWeaponTextures() {
       const n = (Math.random() - 0.5) * 20
       g.fillStyle = `rgb(${95 + n},${100 + n},${108 + n})`
       g.fillRect(0, y, w, 2)
+    }
+  })
+  const chrome = makeCanvasTex(128, 128, (g, w, h) => {
+    const grad = g.createLinearGradient(0, 0, 0, h)
+    grad.addColorStop(0, '#eef2f6')
+    grad.addColorStop(0.5, '#cbd3dc')
+    grad.addColorStop(1, '#aeb8c2')
+    g.fillStyle = grad
+    g.fillRect(0, 0, w, h)
+    for (let x = 0; x < w; x += 2) {
+      g.fillStyle = `rgba(255,255,255,${Math.random() * 0.08})`
+      g.fillRect(x, 0, 1, h)
     }
   })
   const fabric = makeCanvasTex(128, 128, (g, w, h) => {
@@ -190,7 +202,7 @@ function makeWeaponTextures() {
   })
   flashTex.wrapS = flashTex.wrapT = T.ClampToEdgeWrapping
 
-  return { wood, bakelite, steel, fabric, leather, ripstop, fadeBlade, flashTex }
+  return { wood, bakelite, steel, chrome, fabric, leather, ripstop, fadeBlade, flashTex }
 }
 
 function box(w, h, d, material) {
@@ -209,7 +221,7 @@ export function createViewmodel(envMap = null, audio = null) {
   vmScene.add(vmCamera)
   if (envMap) {
     vmScene.environment = envMap
-    vmScene.environmentIntensity = 0.72
+    vmScene.environmentIntensity = 0.78
   }
 
   const hemi = new T.HemisphereLight(0xe5f3ff, 0x3b332b, 1.45)
@@ -227,7 +239,8 @@ export function createViewmodel(envMap = null, audio = null) {
   const mats = {
     gunmetal: new T.MeshStandardMaterial({ color: 0x262b30, map: tex.steel, metalness: 0.82, roughness: 0.36 }),
     darkSteel: new T.MeshStandardMaterial({ color: 0x16191d, map: tex.steel, metalness: 0.78, roughness: 0.44 }),
-    polymer: new T.MeshStandardMaterial({ color: 0x1b1e22, metalness: 0.12, roughness: 0.8 }),
+    chrome: new T.MeshStandardMaterial({ color: 0xe6ecf2, map: tex.chrome, metalness: 0.94, roughness: 0.16 }),
+    polymer: new T.MeshStandardMaterial({ color: 0x181a1d, metalness: 0.1, roughness: 0.84 }),
     sleeve: new T.MeshStandardMaterial({ map: tex.ripstop, roughness: 0.86, metalness: 0.04 }),
     glove: new T.MeshStandardMaterial({ map: tex.fabric, roughness: 0.8, metalness: 0.06 }),
     palm: new T.MeshStandardMaterial({ map: tex.leather, roughness: 0.72, metalness: 0.05 }),
@@ -255,7 +268,7 @@ export function createViewmodel(envMap = null, audio = null) {
   const flashLight = new T.PointLight(0xffb85c, 0, 2.5, 2)
   vmScene.add(flashLight)
 
-  // --- 1. AK-47 (Real Blender GLB + lightweight fallback until loaded) ---
+  // --- 1. AK-47 (Real Blender GLB) ---
   const akRoot = new T.Group()
   akRoot.position.set(0.29, -0.14, -0.36)
   akRoot.rotation.set(0.02, 0.02, 0.03)
@@ -365,105 +378,124 @@ export function createViewmodel(envMap = null, audio = null) {
     () => {},
   )
 
-  // --- 2. USP-S (High-detail blowback slide + tritium sights + suppressor + gloved hands) ---
-  const uspRoot = new T.Group()
-  uspRoot.position.set(0.21, -0.18, -0.37)
-  uspRoot.rotation.set(0.02, 0.03, 0.02)
+  // --- 2. 沙漠之鹰 (Brushed Chrome Desert Eagle · Blowback + Dual Muzzle Brake + Wrist Spin Inspect) ---
+  const deagleRoot = new T.Group()
+  deagleRoot.position.set(0.22, -0.185, -0.36)
+  deagleRoot.rotation.set(0.02, 0.03, 0.02)
 
-  const uspSlide = new T.Group()
-  const uspSlideBody = box(0.031, 0.029, 0.195, mats.gunmetal)
-  uspSlideBody.position.set(0, 0.02, -0.02)
-  const uspSlideTop = box(0.024, 0.008, 0.19, mats.darkSteel)
-  uspSlideTop.position.set(0, 0.037, -0.02)
-  uspSlide.add(uspSlideBody, uspSlideTop)
-  // Rear slide serrations
+  const deagleGun = new T.Group()
+  deagleRoot.add(deagleGun)
+
+  // Triangular barrel shroud + top picatinny rail
+  const shroudShape = new T.Shape()
+  shroudShape.moveTo(-0.017, -0.012)
+  shroudShape.lineTo(0.017, -0.012)
+  shroudShape.lineTo(0.012, 0.024)
+  shroudShape.lineTo(-0.012, 0.024)
+  shroudShape.closePath()
+  const shroudGeo = new T.ExtrudeGeometry(shroudShape, { depth: 0.145, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 1 })
+  shroudGeo.translate(0, 0.018, -0.195)
+  const deagleBarrel = new T.Mesh(shroudGeo, mats.chrome)
+  const deagleRail = box(0.021, 0.006, 0.135, mats.darkSteel)
+  deagleRail.position.set(0, 0.044, -0.125)
+  const deagleBore = cyl(0.0075, 0.0075, 0.02, 12, mats.darkSteel)
+  deagleBore.position.set(0, 0.024, -0.19)
+  // Muzzle brake slots on top
+  const port1 = box(0.014, 0.004, 0.012, mats.darkSteel)
+  port1.position.set(0, 0.043, -0.175)
+  const port2 = box(0.014, 0.004, 0.012, mats.darkSteel)
+  port2.position.set(0, 0.043, -0.155)
+
+  // Heavy reciprocating chrome slide
+  const deagleSlide = new T.Group()
+  const slideMain = box(0.036, 0.032, 0.165, mats.chrome)
+  slideMain.position.set(0, 0.023, -0.015)
+  const slideTop = box(0.026, 0.009, 0.16, mats.chrome)
+  slideTop.position.set(0, 0.041, -0.015)
+  const hammer = box(0.008, 0.016, 0.016, mats.darkSteel)
+  hammer.position.set(0, 0.02, 0.072)
+  hammer.rotation.x = 0.38
+  deagleSlide.add(slideMain, slideTop, hammer)
   for (let i = 0; i < 6; i++) {
-    const ser = box(0.033, 0.02, 0.004, mats.darkSteel)
-    ser.position.set(0, 0.02, 0.044 + i * 0.008)
-    uspSlide.add(ser)
+    const ser = box(0.0375, 0.022, 0.004, mats.gunmetal)
+    ser.position.set(0, 0.023, 0.026 + i * 0.0075)
+    deagleSlide.add(ser)
   }
-  // 3-dot green tritium sights
-  const frontPost = box(0.005, 0.009, 0.009, mats.darkSteel)
-  frontPost.position.set(0, 0.044, -0.105)
-  const frontDot = box(0.003, 0.003, 0.002, mats.tritium)
-  frontDot.position.set(0, 0.045, -0.099)
-  const rearL = box(0.007, 0.008, 0.008, mats.darkSteel)
-  rearL.position.set(-0.008, 0.043, 0.068)
-  const rearR = box(0.007, 0.008, 0.008, mats.darkSteel)
-  rearR.position.set(0.008, 0.043, 0.068)
-  const rearDotL = box(0.0025, 0.0025, 0.002, mats.tritium)
-  rearDotL.position.set(-0.008, 0.044, 0.073)
-  const rearDotR = box(0.0025, 0.0025, 0.002, mats.tritium)
-  rearDotR.position.set(0.008, 0.044, 0.073)
-  uspSlide.add(frontPost, frontDot, rearL, rearR, rearDotL, rearDotR)
 
-  const uspFrame = box(0.029, 0.02, 0.185, mats.polymer)
-  uspFrame.position.set(0, -0.004, -0.015)
-  const uspRail = box(0.023, 0.01, 0.065, mats.polymer)
-  uspRail.position.set(0, -0.015, -0.072)
-  const uspGuard = box(0.012, 0.024, 0.042, mats.polymer)
-  uspGuard.position.set(0, -0.024, -0.01)
-  const uspGrip = box(0.028, 0.095, 0.044, mats.polymer)
-  uspGrip.position.set(0, -0.056, 0.046)
-  uspGrip.rotation.x = -0.22
-  const uspMag = box(0.02, 0.09, 0.032, mats.darkSteel)
-  uspMag.position.set(0, -0.058, 0.046)
-  uspMag.rotation.x = -0.22
-  const uspMagBase = box(0.027, 0.012, 0.04, mats.polymer)
-  uspMagBase.position.set(0, -0.046, 0)
-  uspMag.add(uspMagBase)
+  // Tritium 3-dot combat sights
+  const fPost = box(0.0055, 0.01, 0.01, mats.darkSteel)
+  fPost.position.set(0, 0.048, -0.185)
+  const fDot = box(0.003, 0.003, 0.002, mats.tritium)
+  fDot.position.set(0, 0.049, -0.179)
+  const rSightL = box(0.008, 0.009, 0.009, mats.darkSteel)
+  rSightL.position.set(-0.009, 0.047, 0.056)
+  const rSightR = box(0.008, 0.009, 0.009, mats.darkSteel)
+  rSightR.position.set(0.009, 0.047, 0.056)
+  const rDotL = box(0.0025, 0.0025, 0.002, mats.tritium)
+  rDotL.position.set(-0.009, 0.048, 0.061)
+  const rDotR = box(0.0025, 0.0025, 0.002, mats.tritium)
+  rDotR.position.set(0.009, 0.048, 0.061)
+  deagleSlide.add(rSightL, rSightR, rDotL, rDotR)
 
-  const uspBarrel = cyl(0.008, 0.008, 0.035, 10, mats.darkSteel)
-  uspBarrel.position.set(0, 0.017, -0.12)
-  const uspSup = cyl(0.017, 0.017, 0.175, 16, mats.darkSteel)
-  uspSup.position.set(0, 0.017, -0.215)
-  const uspSupRing1 = cyl(0.0182, 0.0182, 0.018, 16, mats.gunmetal)
-  uspSupRing1.position.set(0, 0.017, -0.135)
-  const uspSupRing2 = cyl(0.0182, 0.0182, 0.012, 16, mats.gunmetal)
-  uspSupRing2.position.set(0, 0.017, -0.295)
+  // Frame, oversized trigger guard, ergonomic rubber grip, 7-round mag
+  const deagleFrame = box(0.035, 0.02, 0.175, mats.chrome)
+  deagleFrame.position.set(0, -0.002, -0.022)
+  const deagleGuard = box(0.014, 0.028, 0.054, mats.chrome)
+  deagleGuard.position.set(0, -0.024, -0.016)
+  const deagleTrigger = box(0.004, 0.018, 0.008, mats.darkSteel)
+  deagleTrigger.position.set(0, -0.018, -0.004)
+  deagleTrigger.rotation.x = 0.25
+  const deagleGrip = box(0.034, 0.105, 0.052, mats.polymer)
+  deagleGrip.position.set(0, -0.058, 0.048)
+  deagleGrip.rotation.x = -0.24
+  const deagleMag = box(0.024, 0.098, 0.038, mats.darkSteel)
+  deagleMag.position.set(0, -0.062, 0.048)
+  deagleMag.rotation.x = -0.24
+  const deagleMagBase = box(0.032, 0.014, 0.048, mats.chrome)
+  deagleMagBase.position.set(0, -0.05, 0)
+  deagleMag.add(deagleMagBase)
 
-  const uspHandR = box(0.052, 0.06, 0.075, mats.glove)
-  uspHandR.position.set(0.006, -0.052, 0.054)
-  const uspPalmR = box(0.048, 0.05, 0.068, mats.palm)
-  uspPalmR.position.set(-0.004, -0.052, 0.046)
-  const uspArmR = box(0.068, 0.065, 0.25, mats.sleeve)
-  uspArmR.position.set(0.045, -0.115, 0.175)
-  uspArmR.rotation.set(0.35, -0.18, 0)
+  const deagleMuzzle = new T.Object3D()
+  deagleMuzzle.position.set(0, 0.024, -0.215)
 
-  const uspHandL = box(0.05, 0.054, 0.07, mats.glove)
-  uspHandL.position.set(-0.014, -0.068, 0.048)
-  const uspArmL = box(0.064, 0.062, 0.25, mats.sleeve)
-  uspArmL.position.set(-0.14, -0.135, 0.135)
-  uspArmL.rotation.set(0.38, 0.48, 0)
-
-  const uspMuzzle = new T.Object3D()
-  uspMuzzle.position.set(0, 0.017, -0.31)
-
-  uspRoot.add(
-    uspSlide,
-    uspFrame,
-    uspRail,
-    uspGuard,
-    uspGrip,
-    uspMag,
-    uspBarrel,
-    uspSup,
-    uspSupRing1,
-    uspSupRing2,
-    uspHandR,
-    uspPalmR,
-    uspArmR,
-    uspHandL,
-    uspArmL,
-    uspMuzzle,
+  deagleGun.add(
+    deagleBarrel,
+    deagleRail,
+    deagleBore,
+    port1,
+    port2,
+    deagleSlide,
+    fPost,
+    fDot,
+    deagleFrame,
+    deagleGuard,
+    deagleTrigger,
+    deagleGrip,
+    deagleMag,
+    deagleMuzzle,
   )
+
+  const dHandR = box(0.054, 0.062, 0.078, mats.glove)
+  dHandR.position.set(0.006, -0.054, 0.054)
+  const dPalmR = box(0.05, 0.052, 0.07, mats.palm)
+  dPalmR.position.set(-0.004, -0.054, 0.046)
+  const dArmR = box(0.07, 0.068, 0.26, mats.sleeve)
+  dArmR.position.set(0.046, -0.118, 0.18)
+  dArmR.rotation.set(0.35, -0.18, 0)
+
+  const dHandL = box(0.052, 0.056, 0.072, mats.glove)
+  dHandL.position.set(-0.014, -0.07, 0.048)
+  const dArmL = box(0.066, 0.064, 0.26, mats.sleeve)
+  dArmL.position.set(-0.145, -0.138, 0.14)
+  dArmL.rotation.set(0.38, 0.48, 0)
+
+  deagleRoot.add(dHandR, dPalmR, dArmR, dHandL, dArmL)
 
   // --- 3. 蝴蝶刀 (Articulated Twin-Pivot Butterfly Knife · Fade) ---
   const bfkRoot = new T.Group()
   bfkRoot.position.set(0.22, -0.19, -0.33)
   bfkRoot.rotation.set(-0.12, 0.28, 0.2)
 
-  // Gloved hand & forearm holding the safe handle
   const bfkArm = box(0.068, 0.066, 0.26, mats.sleeve)
   bfkArm.position.set(0.055, -0.085, 0.185)
   bfkArm.rotation.set(0.35, -0.25, 0)
@@ -473,14 +505,12 @@ export function createViewmodel(envMap = null, audio = null) {
   bfkPalm.position.set(-0.005, -0.008, 0.044)
   bfkRoot.add(bfkArm, bfkHand, bfkPalm)
 
-  // Articulated knife sub-assembly pivoted at the tang
   const bfkAssembly = new T.Group()
   bfkRoot.add(bfkAssembly)
 
   const bladePivot = new T.Group()
   bfkAssembly.add(bladePivot)
 
-  // Curved CS2 Balisong blade silhouette via ExtrudeGeometry
   const bladeShape = new T.Shape()
   bladeShape.moveTo(0, -0.01)
   bladeShape.lineTo(0.025, -0.011)
@@ -536,7 +566,7 @@ export function createViewmodel(envMap = null, audio = null) {
 
   const models = {
     ak47: { group: akRoot, basePos: akRoot.position.clone(), baseRot: akRoot.rotation.clone(), muzzle: akMuzzle },
-    usps: { group: uspRoot, basePos: uspRoot.position.clone(), baseRot: uspRoot.rotation.clone(), muzzle: uspMuzzle },
+    deagle: { group: deagleRoot, basePos: deagleRoot.position.clone(), baseRot: deagleRoot.rotation.clone(), muzzle: deagleMuzzle },
     butterfly: { group: bfkRoot, basePos: bfkRoot.position.clone(), baseRot: bfkRoot.rotation.clone(), muzzle: bfkMuzzle },
   }
 
@@ -577,9 +607,11 @@ export function createViewmodel(envMap = null, audio = null) {
       akState.handL.position.copy(akState.handLHome)
       akState.handL.rotation.copy(akState.handLRotHome)
     }
-    uspSlide.position.z = 0
-    uspMag.position.set(0, -0.058, 0.046)
-    uspMag.visible = true
+    deagleSlide.position.z = 0
+    deagleMag.position.set(0, -0.062, 0.048)
+    deagleMag.visible = true
+    deagleGun.rotation.set(0, 0, 0)
+    deagleGun.position.set(0, 0, 0)
     bfkAssembly.position.set(0, 0, 0)
     bfkAssembly.rotation.set(0, 0, 0)
     bladePivot.rotation.set(0, 0, 0)
@@ -622,16 +654,16 @@ export function createViewmodel(envMap = null, audio = null) {
       resetSubParts()
       return
     }
-    kickZ = id === 'ak47' ? 0.042 : 0.032
-    kickPitch = id === 'ak47' ? 0.095 : 0.08
-    kickRoll = (Math.random() < 0.5 ? -1 : 1) * (id === 'ak47' ? 0.025 : 0.015)
-    kickYaw = (Math.random() * 2 - 1) * (id === 'ak47' ? 0.015 : 0.008)
-    if (id === 'usps') slideKick = 0.042
-    flashTimer = id === 'ak47' ? 0.045 : 0.026
+    kickZ = id === 'ak47' ? 0.042 : 0.058
+    kickPitch = id === 'ak47' ? 0.095 : 0.22
+    kickRoll = (Math.random() < 0.5 ? -1 : 1) * (id === 'ak47' ? 0.025 : 0.04)
+    kickYaw = (Math.random() * 2 - 1) * (id === 'ak47' ? 0.015 : 0.02)
+    if (id === 'deagle') slideKick = 0.056
+    flashTimer = id === 'ak47' ? 0.048 : 0.062
     flashSprite.visible = true
     flashSprite.material.rotation = Math.random() * Math.PI * 2
-    flashSprite.scale.setScalar((id === 'ak47' ? 0.19 : 0.075) * (0.85 + Math.random() * 0.35))
-    flashLight.intensity = id === 'ak47' ? 2.3 : 0.55
+    flashSprite.scale.setScalar((id === 'ak47' ? 0.2 : 0.26) * (0.88 + Math.random() * 0.32))
+    flashLight.intensity = id === 'ak47' ? 2.4 : 2.85
   }
 
   function triggerReload(duration) {
@@ -649,6 +681,9 @@ export function createViewmodel(envMap = null, audio = null) {
       drawTimer = 0
       clackStage = 0
       audio?.playButterflyClack(false)
+    } else if (currentId === 'deagle') {
+      inspectDuration = 1.5
+      inspectTimer = inspectDuration
     } else {
       inspectDuration = 1.35
       inspectTimer = inspectDuration
@@ -686,11 +721,11 @@ export function createViewmodel(envMap = null, audio = null) {
       }
     }
 
-    kickZ *= Math.exp(-dt * 26)
-    kickPitch *= Math.exp(-dt * 22)
-    kickRoll *= Math.exp(-dt * 22)
-    kickYaw *= Math.exp(-dt * 22)
-    slideKick *= Math.exp(-dt * 28)
+    kickZ *= Math.exp(-dt * 24)
+    kickPitch *= Math.exp(-dt * 19)
+    kickRoll *= Math.exp(-dt * 20)
+    kickYaw *= Math.exp(-dt * 20)
+    slideKick *= Math.exp(-dt * 24)
     equipDrop *= Math.exp(-dt * 15)
 
     swayX += (clamp(-mouseDx * 0.00055, -0.028, 0.028) - swayX) * Math.min(1, dt * 16)
@@ -725,15 +760,15 @@ export function createViewmodel(envMap = null, audio = null) {
           akState.handL.position.set(akState.handLHome.x, akState.handLHome.y - drop * 0.12, akState.handLHome.z + drop * 0.05)
           akState.handL.rotation.x = akState.handLRotHome.x - drop * 0.45
         }
-      } else if (currentId === 'usps') {
+      } else if (currentId === 'deagle') {
         const drop = Math.sin(clamp((p - 0.12) / 0.62, 0, 1) * Math.PI)
-        uspMag.position.set(0, -0.058 - drop * 0.14, 0.046 + drop * 0.03)
+        deagleMag.position.set(0, -0.062 - drop * 0.16, 0.048 + drop * 0.03)
       }
       if (reloadTimer === 0) resetSubParts()
     }
 
-    if (currentId === 'usps') {
-      uspSlide.position.z = slideKick
+    if (currentId === 'deagle') {
+      deagleSlide.position.z = slideKick
     }
 
     let inspectRotY = 0
@@ -743,7 +778,6 @@ export function createViewmodel(envMap = null, audio = null) {
       const p = 1 - inspectTimer / inspectDuration
       if (currentId === 'butterfly') {
         if (inspectVariant === 0) {
-          // Trick A: Y2K Thumb Rollover + snappy open
           if (p > 0.34 && clackStage < 1) { clackStage = 1; audio?.playButterflyClack(false) }
           if (p > 0.72 && clackStage < 2) { clackStage = 2; audio?.playButterflyClack(true) }
           bfkAssembly.position.set(-0.02 * Math.sin(p * Math.PI), 0.045 * Math.sin(p * Math.PI), -0.03 * Math.sin(p * Math.PI))
@@ -752,7 +786,6 @@ export function createViewmodel(envMap = null, audio = null) {
           safeHandlePivot.rotation.x = -Math.sin(p * Math.PI) * 1.1
           bladePivot.rotation.z = Math.sin(p * Math.PI * 2) * 0.35
         } else {
-          // Trick B: Dual-handle Fan Twirl
           if (p > 0.28 && clackStage < 1) { clackStage = 1; audio?.playButterflyClack(false) }
           if (p > 0.58 && clackStage < 2) { clackStage = 2; audio?.playButterflyClack(false) }
           if (p > 0.85 && clackStage < 3) { clackStage = 3; audio?.playButterflyClack(true) }
@@ -763,6 +796,11 @@ export function createViewmodel(envMap = null, audio = null) {
           safeHandlePivot.rotation.x = -env * 2.75
           bladePivot.rotation.x = Math.sin(p * Math.PI * 4) * 0.4
         }
+        if (inspectTimer === 0) resetSubParts()
+      } else if (currentId === 'deagle') {
+        const env = Math.sin(p * Math.PI)
+        deagleGun.position.set(-0.035 * env, 0.03 * env, -0.02 * env)
+        deagleGun.rotation.set(0.25 * env, 0.55 * env, p * Math.PI * 2)
         if (inspectTimer === 0) resetSubParts()
       } else {
         const s = Math.sin(p * Math.PI)

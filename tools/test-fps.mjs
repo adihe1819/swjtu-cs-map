@@ -43,6 +43,7 @@ T.TextureLoader.prototype.loadAsync = async url => new T.Texture({ src: url })
 const { makeWorld } = await import('../src/kit.js')
 const { assets, landscape, wet } = await import('../src/nature.js')
 const { campus } = await import('../src/campus.js')
+const { addLife } = await import('../src/life.js')
 const { ZONES } = await import('../src/fps/arena.js')
 const { WEAPONS } = await import('../src/fps/weapons.js')
 
@@ -51,6 +52,16 @@ const world = makeWorld(scene)
 const textures = await assets()
 landscape(scene, textures)
 campus(scene, world, textures)
+const life = addLife(scene, world)
+const testCam = new T.PerspectiveCamera(56, 16 / 9, 0.1, 1800)
+testCam.position.set(0, 2, -64)
+testCam.updateMatrixWorld(true)
+life.update(0.1, testCam)
+const vehicleColliders = life.getColliders()
+assert(vehicleColliders.length > 0, 'Expected live vehicle colliders from addLife')
+for (const vc of vehicleColliders) {
+  assert(Number.isFinite(vc.x) && Number.isFinite(vc.z) && vc.halfW > 0 && vc.halfL > 0, 'Invalid vehicle collider')
+}
 
 function checkPoint(label, x, z) {
   const h = world.height(x, z)
@@ -86,12 +97,13 @@ for (const zone of Object.values(ZONES)) {
   }
 }
 
-for (const id of ['ak47', 'usps', 'butterfly']) {
+for (const id of ['ak47', 'deagle', 'butterfly']) {
   const w = WEAPONS[id]
   assert(w, `Missing weapon ${id}`)
   assert(w.damage > 0 && w.rpm > 0 && w.moveSpeed > 0 && w.range > 0, `Invalid stats on ${id}`)
 }
 assert(WEAPONS.ak47.damage * WEAPONS.ak47.headshotMult >= 100, 'AK-47 headshot should one-tap 100 HP')
+assert(WEAPONS.deagle.damage * WEAPONS.deagle.headshotMult >= 150 && WEAPONS.deagle.magSize === 7, 'Desert Eagle stats invalid')
 assert(WEAPONS.butterfly.heavyDamage >= 85, 'Butterfly knife heavy stab should deal >= 85 damage')
 
-console.log(`PASS fps: ${zoneCount} zones, ${crateCount} crates, ${waypointCount} bot waypoints, 3 weapons`)
+console.log(`PASS fps: ${zoneCount} zones, ${crateCount} crates, ${waypointCount} bot waypoints, ${vehicleColliders.length} vehicle colliders, 3 weapons`)

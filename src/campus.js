@@ -398,7 +398,9 @@ export function campus(scene,world,tex){
 function bridge(world,x,z,len,lanes,red=true){
   const k=world.kit(x,z,0,red?'虹桥':'湖桥')
   const {box,block,cylinder}=k
-  const steel='#9ca7a9',paint='#af292b',curb='#afa794'
+  const steel='#9ca7a9',curb='#afa794'
+  const paint=new T.MeshStandardMaterial({color:0xb52b2d,roughness:.36,metalness:.45})
+  paint.userData.keep=true
   for(let m=0;m<lanes;m++){
     const dx=(m-(lanes-1)/2)*9
     box(dx,-.235,0,7.84,.53,len,'#c4c0b6')

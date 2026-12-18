@@ -19,7 +19,7 @@ const styles = {
 }
 const surfaces = new Map()
 
-function painted(key, w, h, paint) {
+function painted(key, w, h, paint, paintRough = null) {
   if (surfaces.has(key)) return surfaces.get(key)
   const canvas = document.createElement('canvas')
   canvas.width = w
@@ -32,7 +32,20 @@ function painted(key, w, h, paint) {
   map.wrapS = map.wrapT = THREE.RepeatWrapping
   map.colorSpace = THREE.SRGBColorSpace
   map.anisotropy = 4
-  const mat = new THREE.MeshLambertMaterial({map})
+  const opts = { map, roughness: 0.84, metalness: 0.08 }
+  if (paintRough) {
+    const rCanvas = document.createElement('canvas')
+    rCanvas.width = w
+    rCanvas.height = h
+    paintRough(rCanvas.getContext('2d'))
+    const rMap = new THREE.CanvasTexture(rCanvas)
+    rMap.wrapS = rMap.wrapT = THREE.RepeatWrapping
+    rMap.colorSpace = THREE.NoColorSpace
+    opts.roughnessMap = rMap
+    opts.roughness = 1.0
+    opts.metalness = 0.18
+  }
+  const mat = new THREE.MeshStandardMaterial(opts)
   surfaces.set(key, mat)
   return mat
 }
@@ -125,6 +138,19 @@ function wallMaterial(type) {
       for (let j=0;j<3;j++) data.data[p+j] += grain
     }
     ctx.putImageData(data,0,0)
+  }, rctx => {
+    rctx.fillStyle = '#dcdcdc'
+    rctx.fillRect(0, 0, 1536, 576)
+    const gallery = type === 'gallery', grid = type === 'tower'
+    const glass = type === 'glass', band = type === 'brick'
+    const w = glass || band ? 192 : grid ? 143 : type === 'north' ? 95 : 129
+    const h = glass ? 192 : grid ? 132 : band ? 99 : 113
+    const x = (192 - w) / 2, y = glass ? 0 : gallery ? 13 : 26
+    const hh = gallery ? 25 : h
+    rctx.fillStyle = '#282828'
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 8; i++) {
+      rctx.fillRect(192 * i + x + 2, 192 * row + y + 3, w - 4, hh - 5)
+    }
   })
 }
 

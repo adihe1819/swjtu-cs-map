@@ -1,4 +1,4 @@
-export function createHud({ onResume, onZoneChange, onBotModeChange, onReset, onExit }) {
+export function createHud({ onResume, onZoneChange, onModeChange, onReset, onExit }) {
   const hud = document.getElementById('cs-hud')
   const overlay = document.getElementById('cs-overlay')
   const crosshair = document.getElementById('cs-crosshair')
@@ -6,10 +6,13 @@ export function createHud({ onResume, onZoneChange, onBotModeChange, onReset, on
   const dmgFlash = document.getElementById('cs-dmg-flash')
 
   const zoneEl = document.getElementById('cs-zone-name')
+  const ctScoreEl = document.getElementById('cs-ct-score')
+  const tScoreEl = document.getElementById('cs-t-score')
+  const roundNumEl = document.getElementById('cs-round-num')
+  const roundTimerEl = document.getElementById('cs-round-timer')
+  const aliveBotsEl = document.getElementById('cs-alive-bots')
   const killsEl = document.getElementById('cs-kills')
   const hsEl = document.getElementById('cs-hs')
-  const accEl = document.getElementById('cs-acc')
-  const botBadgeEl = document.getElementById('cs-bot-badge')
   const killfeedEl = document.getElementById('cs-killfeed')
 
   const hpEl = document.getElementById('cs-hp')
@@ -24,35 +27,39 @@ export function createHud({ onResume, onZoneChange, onBotModeChange, onReset, on
   const reloadFillEl = document.getElementById('cs-reload-fill')
   const slotEls = Array.from(document.querySelectorAll('#cs-slots [data-slot]'))
 
+  const roundBannerEl = document.getElementById('cs-round-banner')
+  const defuseBoxEl = document.getElementById('cs-defuse-box')
+  const defuseTextEl = document.getElementById('cs-defuse-text')
+  const defuseFillEl = document.getElementById('cs-defuse-fill')
+  const matchResultEl = document.getElementById('cs-match-result')
+
   const zoneBtns = Array.from(document.querySelectorAll('#cs-zone-select [data-zone]'))
-  const botModeBtns = Array.from(document.querySelectorAll('#cs-bot-mode [data-bot-mode]'))
+  const modeBtns = Array.from(document.querySelectorAll('#cs-bot-mode [data-bot-mode]'))
   const resumeBtn = document.getElementById('cs-resume')
   const resetBtn = document.getElementById('cs-reset')
   const exitBtn = document.getElementById('cs-exit')
-  const deathEl = document.getElementById('cs-death-banner')
 
   let hitTimer = null
   let dmgTimer = null
 
-  zoneBtns.forEach(btn => {
-    btn.onclick = () => {
-      zoneBtns.forEach(b => b.classList.toggle('active', b === btn))
-      onZoneChange?.(btn.dataset.zone)
+  overlay.addEventListener('click', e => {
+    const zoneBtn = e.target.closest?.('#cs-zone-select [data-zone]')
+    if (zoneBtn) {
+      zoneBtns.forEach(b => b.classList.toggle('active', b === zoneBtn))
+      onZoneChange?.(zoneBtn.dataset.zone)
+      return
     }
-  })
-
-  botModeBtns.forEach(btn => {
-    btn.onclick = () => {
-      const combat = btn.dataset.botMode === 'combat'
-      botModeBtns.forEach(b => b.classList.toggle('active', b === btn))
-      botBadgeEl.textContent = combat ? '实战对抗（Bot 还击）' : '靶场巡逻'
-      onBotModeChange?.(combat)
+    const modeBtn = e.target.closest?.('#cs-bot-mode [data-bot-mode]')
+    if (modeBtn) {
+      const roundMode = modeBtn.dataset.botMode === 'round'
+      modeBtns.forEach(b => b.classList.toggle('active', b === modeBtn))
+      onModeChange?.(roundMode)
+      return
     }
+    if (e.target.closest?.('#cs-resume')) onResume?.()
+    else if (e.target.closest?.('#cs-reset')) onReset?.()
+    else if (e.target.closest?.('#cs-exit')) onExit?.()
   })
-
-  resumeBtn.onclick = () => onResume?.()
-  resetBtn.onclick = () => onReset?.()
-  exitBtn.onclick = () => onExit?.()
 
   function setVisible(on) {
     hud.hidden = !on
@@ -89,8 +96,52 @@ export function createHud({ onResume, onZoneChange, onBotModeChange, onReset, on
     dmgTimer = setTimeout(() => dmgFlash.classList.remove('active'), 240)
   }
 
-  function setDeathBanner(show) {
-    deathEl.hidden = !show
+  function updateRoundHud({ ctScore, tScore, roundNumber, seconds, c4Planted, aliveBots, totalBots, roundMode }) {
+    ctScoreEl.textContent = String(ctScore)
+    tScoreEl.textContent = String(tScore)
+    roundNumEl.textContent = roundMode ? `第 ${roundNumber} 局` : '热身练习'
+    aliveBotsEl.textContent = `${aliveBots}/${totalBots}`
+    roundTimerEl.classList.toggle('c4', !!c4Planted)
+    if (!roundMode) {
+      roundTimerEl.textContent = '∞'
+      return
+    }
+    if (c4Planted) {
+      roundTimerEl.textContent = `C4 ${Math.ceil(seconds)}s`
+      return
+    }
+    const s = Math.max(0, Math.ceil(seconds))
+    const mm = String(Math.floor(s / 60)).padStart(2, '0')
+    const ss = String(s % 60).padStart(2, '0')
+    roundTimerEl.textContent = `${mm}:${ss}`
+  }
+
+  function setRoundBanner(text, tone = 'info') {
+    if (!text) {
+      roundBannerEl.hidden = true
+      return
+    }
+    roundBannerEl.hidden = false
+    roundBannerEl.textContent = text
+    roundBannerEl.className = `cs-banner-${tone}`
+  }
+
+  function setDefusePrompt(show, progress = 0) {
+    defuseBoxEl.hidden = !show
+    if (!show) return
+    defuseTextEl.textContent = progress > 0 ? '正在拆除 C4…' : '按住 E 拆除 C4'
+    defuseFillEl.style.width = `${Math.round(Math.min(1, progress) * 100)}%`
+  }
+
+  function setMatchResult(text) {
+    if (!text) {
+      matchResultEl.hidden = true
+      resumeBtn.textContent = '点击进入战斗（锁定鼠标）'
+      return
+    }
+    matchResultEl.hidden = false
+    matchResultEl.textContent = text
+    resumeBtn.textContent = '再来一局（锁定鼠标）'
   }
 
   function updateVitals(hp, armor) {
@@ -103,11 +154,9 @@ export function createHud({ onResume, onZoneChange, onBotModeChange, onReset, on
     armorBarEl.style.width = `${clampedArmor}%`
   }
 
-  function updateStats({ kills, headshots, shotsFired, shotsHit }) {
+  function updateStats({ kills, headshots }) {
     killsEl.textContent = String(kills)
     hsEl.textContent = String(headshots)
-    const acc = shotsFired > 0 ? Math.round((shotsHit / shotsFired) * 100) : 0
-    accEl.textContent = `${acc}%`
   }
 
   function updateWeapon(weapon, mag, reserve) {
@@ -158,7 +207,10 @@ export function createHud({ onResume, onZoneChange, onBotModeChange, onReset, on
     setCrosshairSpread,
     flashHit,
     flashDamage,
-    setDeathBanner,
+    updateRoundHud,
+    setRoundBanner,
+    setDefusePrompt,
+    setMatchResult,
     updateVitals,
     updateStats,
     updateWeapon,
