@@ -1,0 +1,28 @@
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Node / Vite
+node_modules/
+dist/
+*.log
+
+# Blender backups
+*.blend1
+*.blend2
+
+# Temp & build outputs
+build/
+tmp/
+*.tmp
+
+# Heavy compiled Source / CS2 artifacts
+*.vpk
+*.bsp
+*.vmap_c
+*.vmdl_c
+*.vtex_c
+*.vmat_c
+*.nav
