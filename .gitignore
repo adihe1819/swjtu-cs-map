@@ -4,14 +4,31 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Node / Vite
+# Node / Vite & upstream generated/private folders
 node_modules/
 dist/
+release/
+previews/
+texture-sources/
+research/
+film/
+versions/
 *.log
 
-# Blender backups
+# Blender backups & exported binaries
 *.blend1
 *.blend2
+*.glb
+*.zip
+*.mp4
+
+# Secrets & local env
+.env
+.env.*
+.npmrc
+*.pem
+*.key
+*.local
 
 # Temp & build outputs
 build/
