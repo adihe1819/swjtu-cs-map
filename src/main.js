@@ -63,6 +63,7 @@ async function start(){
   let running=true, sim=0,reflected=0
   const shadowTarget=new T.Vector3(0,1000,0)
   let shadowSpan=0
+  let ui, fps
   function lighting(sunset){
     skyLight(sunset)
     sun.color.set(sunset?0xffaa60:0xffe5be)
@@ -79,7 +80,6 @@ async function start(){
     fps?.setLighting(sunset)
   }
   lighting(false)
-  let ui, fps
   const nav=navigation(camera,canvas,world,()=>ui?.present(),scene)
   const draft=drawing(scene)
   const query=new URLSearchParams(location.search)

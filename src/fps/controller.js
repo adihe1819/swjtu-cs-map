@@ -144,6 +144,10 @@ export function createController({ scene, camera, canvas, world, arena, viewmode
   }
 
   function syncCamera() {
+    if (camera.parent) {
+      camera.parent.position.set(0, 0, 0)
+      camera.parent.updateMatrixWorld(true)
+    }
     camera.rotation.order = 'YXZ'
     const eyeH = 1.68 - crouchBlend * 0.56
     camera.position.set(x, (feetH + eyeH) / METRES, z)
@@ -451,7 +455,9 @@ export function createController({ scene, camera, canvas, world, arena, viewmode
 
   function requestLock() {
     if (!active || deadTimer > 0) return
-    canvas.requestPointerLock?.()
+    try {
+      Promise.resolve(canvas.requestPointerLock?.()).catch(() => {})
+    } catch {}
   }
 
   function onPointerLockChange() {
