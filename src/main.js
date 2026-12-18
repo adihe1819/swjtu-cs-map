@@ -9,7 +9,7 @@ import {spots} from './spots.js'
 import {addBreeze} from './breeze.js'
 import {addStudents} from './students.js'
 import {addLife} from './life.js'
-import {makeWorld} from './kit.js'
+import {makeWorld,enhanceCampusMaterials} from './kit.js'
 import {assets,landscape,atmosphere,sunDir} from './nature.js'
 import {campus} from './campus.js'
 import {navigation} from './navigation.js'
@@ -28,6 +28,7 @@ async function start(){
   const camera=new T.PerspectiveCamera(56,innerWidth/innerHeight,.066,5600)
   const scene=new T.Scene()
   const tex=await assets()
+  enhanceCampusMaterials(tex)
   scene.background=new T.Color(0xc3dbeb)
   scene.backgroundIntensity=1.24
   scene.backgroundRotation.y=-.28
@@ -84,7 +85,7 @@ async function start(){
   const draft=drawing(scene)
   const query=new URLSearchParams(location.search)
   const home=residence({room,nav,camera,draft,canvas,query})
-  fps=createCsMode({scene,camera,canvas,world,nav})
+  fps=createCsMode({scene,camera,canvas,world,nav,tex})
   window.addEventListener('resize',()=>fps.resize())
   let spring=false
   function changeSeason(on){

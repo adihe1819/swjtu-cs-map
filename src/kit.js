@@ -26,6 +26,44 @@ export function surface(color,map){
   return new T.MeshStandardMaterial({color, map, roughness:.98})
 }
 const mergedMat = new T.MeshStandardMaterial({vertexColors:true,roughness:.84})
+export function enhanceCampusMaterials(tex){
+  if(!tex?.brickDiff||!tex?.concreteDiff||typeof document==='undefined')return
+  mergedMat.customProgramCacheKey=()=>'campus-triplanar-pbr'
+  mergedMat.onBeforeCompile=shader=>{
+    shader.uniforms.uBrick={value:tex.brickDiff}
+    shader.uniforms.uConcrete={value:tex.concreteDiff}
+    shader.vertexShader=shader.vertexShader
+      .replace('#include <common>','#include <common>\nvarying vec3 vWorldPos;\nvarying vec3 vWorldNorm;')
+      .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWorldPos=(modelMatrix*vec4(transformed,1.0)).xyz;\nvWorldNorm=normalize(mat3(modelMatrix)*objectNormal);')
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>',`#include <common>
+varying vec3 vWorldPos;
+varying vec3 vWorldNorm;
+uniform sampler2D uBrick;
+uniform sampler2D uConcrete;
+vec3 triSample(sampler2D texMap, vec3 p, vec3 n, float scale) {
+  vec3 w = pow(abs(n), vec3(4.0));
+  w /= max(dot(w, vec3(1.0)), 1e-4);
+  return texture2D(texMap, p.zy * scale).rgb * w.x +
+         texture2D(texMap, p.xz * scale).rgb * w.y +
+         texture2D(texMap, p.xy * scale).rgb * w.z;
+}`)
+      .replace('#include <color_fragment>',`#include <color_fragment>
+vec3 brickTex = triSample(uBrick, vWorldPos, vWorldNorm, 0.48);
+vec3 concTex = triSample(uConcrete, vWorldPos, vWorldNorm, 0.34);
+float isBrick = smoothstep(0.05, 0.14, diffuseColor.r - diffuseColor.b) * smoothstep(0.24, 0.36, diffuseColor.r);
+vec3 brickMod = mix(vec3(1.0), brickTex * 1.42, 0.58);
+vec3 concMod = mix(vec3(1.0), concTex * 1.24, 0.44);
+float isWall = 1.0 - smoothstep(0.65, 0.92, abs(vWorldNorm.y));
+float groundAO = mix(0.80, 1.0, smoothstep(0.0, 0.65, vWorldPos.y));
+vec3 archMod = mix(concMod, brickMod, isBrick);
+diffuseColor.rgb *= mix(mix(vec3(1.0), concMod, 0.25), archMod, isWall) * mix(1.0, groundAO, isWall);`)
+      .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+float texLuma = dot(mix(concTex, brickTex, isBrick), vec3(0.299, 0.587, 0.114));
+roughnessFactor = clamp(roughnessFactor + (0.5 - texLuma) * 0.22, 0.35, 0.98);`)
+  }
+  mergedMat.needsUpdate=true
+}
 // Pack static details in a single indexed mesh per finish per neighbourhood.
 // Transform positions once, retaining UVs, normals and per-vertex colour.
 export function batch(group){

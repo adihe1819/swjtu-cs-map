@@ -4,10 +4,10 @@ import { createArena } from './arena.js'
 import { createHud } from './hud.js'
 import { createController } from './controller.js'
 
-export function createCsMode({ scene, camera, canvas, world, nav }) {
+export function createCsMode({ scene, camera, canvas, world, nav, tex }) {
   const audio = createAudio()
-  const viewmodel = createViewmodel()
-  const arena = createArena(scene, world)
+  const viewmodel = createViewmodel(scene.environment, audio)
+  const arena = createArena(scene, world, tex)
   let controller = null
 
   const hud = createHud({

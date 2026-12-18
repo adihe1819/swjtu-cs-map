@@ -5,9 +5,10 @@ import * as T from 'three'
 
 registerHooks({
   load(url, context, next) {
-    if (!/\.(jpe?g|webp|png)$/i.test(url)) return next(url, context)
-    assert(statSync(new URL(url)).size > 0, 'Missing texture ' + url)
-    return { format: 'module', source: 'export default import.meta.url', shortCircuit: true }
+    if (!/\.(jpe?g|webp|png|glb|ogg|wav|mp3)(\?.*)?$/i.test(url)) return next(url, context)
+    const cleanPath = url.split('?')[0]
+    assert(statSync(new URL(cleanPath)).size > 0, 'Missing asset ' + cleanPath)
+    return { format: 'module', source: `export default ${JSON.stringify(cleanPath)}`, shortCircuit: true }
   },
 })
 
@@ -85,11 +86,12 @@ for (const zone of Object.values(ZONES)) {
   }
 }
 
-for (const id of ['ak47', 'usps', 'knife']) {
+for (const id of ['ak47', 'usps', 'butterfly']) {
   const w = WEAPONS[id]
   assert(w, `Missing weapon ${id}`)
   assert(w.damage > 0 && w.rpm > 0 && w.moveSpeed > 0 && w.range > 0, `Invalid stats on ${id}`)
 }
 assert(WEAPONS.ak47.damage * WEAPONS.ak47.headshotMult >= 100, 'AK-47 headshot should one-tap 100 HP')
+assert(WEAPONS.butterfly.heavyDamage >= 85, 'Butterfly knife heavy stab should deal >= 85 damage')
 
 console.log(`PASS fps: ${zoneCount} zones, ${crateCount} crates, ${waypointCount} bot waypoints, 3 weapons`)

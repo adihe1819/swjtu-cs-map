@@ -6,6 +6,7 @@ export const ZONES = {
     key: 'library',
     name: '图书馆广场 · A点',
     short: '图书馆 A点',
+    siteMark: { x: 0, z: -54, text: 'A' },
     spawn: { x: 0, z: -64, lookX: 0, lookZ: -34 },
     crates: [
       { x: -8, z: -54, w: 1.5, h: 1.45, d: 1.5, style: 'wood', label: 'A' },
@@ -29,6 +30,7 @@ export const ZONES = {
     key: 'southgate',
     name: '南门大道 · B点',
     short: '南门 B点',
+    siteMark: { x: 506, z: -113, text: 'B' },
     spawn: { x: 526, z: -113, lookX: 490, lookZ: -113 },
     crates: [
       { x: 506, z: -108, w: 1.5, h: 1.45, d: 1.5, style: 'wood', label: 'B' },
@@ -49,6 +51,7 @@ export const ZONES = {
     key: 'teaching2',
     name: '二教前广场 · 中路',
     short: '二教 中路',
+    siteMark: { x: 210, z: -74, text: 'MID' },
     spawn: { x: 210, z: -82, lookX: 210, lookZ: -62 },
     crates: [
       { x: 204, z: -74, w: 1.5, h: 1.45, d: 1.5, style: 'wood', label: 'M' },
@@ -65,16 +68,16 @@ export const ZONES = {
   },
 }
 
-function makeCrateTexture(style, label = '') {
+function makeCrateTexture(style, label = '', tex = null) {
   const canvas = document.createElement('canvas')
   canvas.width = 256
   canvas.height = 256
   const g = canvas.getContext('2d')
 
   if (style === 'steel') {
-    g.fillStyle = '#38444d'
+    g.fillStyle = '#333f48'
     g.fillRect(0, 0, 256, 256)
-    g.strokeStyle = '#20282e'
+    g.strokeStyle = '#1b2228'
     g.lineWidth = 10
     g.strokeRect(5, 5, 246, 246)
     g.fillStyle = '#d99b26'
@@ -87,38 +90,66 @@ function makeCrateTexture(style, label = '') {
       g.closePath()
       g.fill()
     }
-    g.fillStyle = '#4e5d68'
+    g.fillStyle = '#475661'
     g.fillRect(22, 22, 212, 186)
+    g.strokeStyle = '#253038'
+    g.lineWidth = 4
+    g.strokeRect(32, 32, 192, 166)
   } else {
-    g.fillStyle = '#b48752'
-    g.fillRect(0, 0, 256, 256)
-    g.fillStyle = '#a27441'
-    for (let y = 0; y < 256; y += 32) {
-      g.fillRect(0, y, 256, 3)
+    if (tex?.woodDiff?.image) {
+      g.drawImage(tex.woodDiff.image, 0, 0, 256, 256)
+      g.fillStyle = 'rgba(120, 82, 42, 0.25)'
+      g.fillRect(0, 0, 256, 256)
+    } else {
+      g.fillStyle = '#b48752'
+      g.fillRect(0, 0, 256, 256)
+      g.fillStyle = '#a27441'
+      for (let y = 0; y < 256; y += 32) g.fillRect(0, y, 256, 3)
     }
-    g.strokeStyle = '#7e552c'
-    g.lineWidth = 18
-    g.strokeRect(9, 9, 238, 238)
+    g.strokeStyle = '#4c341d'
+    g.lineWidth = 16
+    g.strokeRect(8, 8, 240, 240)
     g.beginPath()
-    g.moveTo(18, 18)
-    g.lineTo(238, 238)
+    g.moveTo(16, 16)
+    g.lineTo(240, 240)
     g.stroke()
 
     if (label) {
-      g.fillStyle = 'rgba(185, 42, 34, 0.88)'
-      g.font = 'bold 116px Arial, sans-serif'
+      g.fillStyle = 'rgba(195, 42, 32, 0.92)'
+      g.font = 'bold 118px Arial, sans-serif'
       g.textAlign = 'center'
       g.textBaseline = 'middle'
       g.fillText(label, 128, 134)
     }
   }
 
-  const tex = new T.CanvasTexture(canvas)
-  tex.colorSpace = T.SRGBColorSpace
-  return tex
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  return map
 }
 
-export function createArena(scene, world) {
+function makeSiteDecalTexture(text) {
+  const c = document.createElement('canvas')
+  c.width = 256
+  c.height = 256
+  const g = c.getContext('2d')
+  g.clearRect(0, 0, 256, 256)
+  g.strokeStyle = 'rgba(218, 56, 44, 0.72)'
+  g.lineWidth = 10
+  g.setLineDash([24, 12])
+  g.strokeRect(14, 14, 228, 228)
+  g.setLineDash([])
+  g.fillStyle = 'rgba(218, 56, 44, 0.78)'
+  g.font = `bold ${text.length > 1 ? 82 : 136}px Arial, sans-serif`
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.fillText(text, 128, 134)
+  const map = new T.CanvasTexture(c)
+  map.colorSpace = T.SRGBColorSpace
+  return map
+}
+
+export function createArena(scene, world, tex = null) {
   const csGroup = new T.Group()
   csGroup.name = 'CS对战层'
   csGroup.userData.dynamic = true
@@ -131,29 +162,36 @@ export function createArena(scene, world) {
   csGroup.add(crateLayer, botLayer, fxLayer)
 
   const texCache = new Map()
+  const ironFrameMat = new T.MeshStandardMaterial({ color: 0x24292e, roughness: 0.45, metalness: 0.7 })
+
   function crateMaterial(style, label = '') {
     const key = `${style}:${label}`
     if (!texCache.has(key)) {
-      const map = makeCrateTexture(style, label)
-      texCache.set(
-        key,
-        new T.MeshStandardMaterial({
-          map,
-          roughness: style === 'steel' ? 0.45 : 0.86,
-          metalness: style === 'steel' ? 0.55 : 0.05,
-        }),
-      )
+      const map = makeCrateTexture(style, label, tex)
+      const mat = new T.MeshStandardMaterial({
+        map,
+        roughness: style === 'steel' ? 0.4 : 0.82,
+        metalness: style === 'steel' ? 0.65 : 0.06,
+      })
+      if (style === 'wood' && tex?.woodNorm) {
+        mat.normalMap = tex.woodNorm
+        mat.normalScale = new T.Vector2(0.75, 0.75)
+      }
+      texCache.set(key, mat)
     }
     return texCache.get(key)
   }
 
   const botMats = {
-    body: new T.MeshStandardMaterial({ color: 0x3b4d3f, roughness: 0.78 }),
-    armor: new T.MeshStandardMaterial({ color: 0x242a2e, roughness: 0.65 }),
-    head: new T.MeshStandardMaterial({ color: 0xd5a988, roughness: 0.72 }),
-    helmet: new T.MeshStandardMaterial({ color: 0x2d353b, roughness: 0.5, metalness: 0.2 }),
-    gun: new T.MeshStandardMaterial({ color: 0x181a1c, roughness: 0.4, metalness: 0.6 }),
-    hit: new T.MeshStandardMaterial({ color: 0xff5a4e, emissive: 0xaa1c14, roughness: 0.4 }),
+    body: new T.MeshStandardMaterial({ color: 0x384a3c, roughness: 0.78 }),
+    armor: new T.MeshStandardMaterial({ color: 0x20262b, roughness: 0.6, metalness: 0.12 }),
+    pouch: new T.MeshStandardMaterial({ color: 0x4b5343, roughness: 0.82 }),
+    head: new T.MeshStandardMaterial({ color: 0xd5a988, roughness: 0.7 }),
+    helmet: new T.MeshStandardMaterial({ color: 0x293238, roughness: 0.46, metalness: 0.28 }),
+    visor: new T.MeshStandardMaterial({ color: 0x16242f, roughness: 0.16, metalness: 0.85 }),
+    gun: new T.MeshStandardMaterial({ color: 0x171a1d, roughness: 0.36, metalness: 0.72 }),
+    gunWood: new T.MeshStandardMaterial({ color: 0x6f3c1e, roughness: 0.62 }),
+    muzzle: new T.MeshBasicMaterial({ color: 0xffd27a }),
   }
 
   const sparkGeo = new T.BoxGeometry(0.045, 0.045, 0.045)
@@ -170,7 +208,6 @@ export function createArena(scene, world) {
   let crateColliders = []
   let crateMeshes = []
   let bots = []
-  let botHitMeshes = []
   const tracers = []
   const sparks = []
   const holes = []
@@ -187,11 +224,21 @@ export function createArena(scene, world) {
     const pivot = new T.Group()
     group.add(pivot)
 
-    const torso = new T.Mesh(new T.BoxGeometry(0.26, 0.34, 0.16), botMats.armor.clone())
+    const torso = new T.Mesh(new T.BoxGeometry(0.26, 0.34, 0.17), botMats.armor.clone())
     torso.position.y = 0.62
     torso.castShadow = true
     torso.receiveShadow = true
     torso.userData = { botId: idx, hitZone: 'body' }
+
+    const pouchL = new T.Mesh(new T.BoxGeometry(0.075, 0.09, 0.04), botMats.pouch)
+    pouchL.position.set(-0.07, 0.56, -0.095)
+    const pouchR = new T.Mesh(new T.BoxGeometry(0.075, 0.09, 0.04), botMats.pouch)
+    pouchR.position.set(0.07, 0.56, -0.095)
+
+    const padL = new T.Mesh(new T.BoxGeometry(0.08, 0.07, 0.12), botMats.armor)
+    padL.position.set(-0.165, 0.75, 0)
+    const padR = new T.Mesh(new T.BoxGeometry(0.08, 0.07, 0.12), botMats.armor)
+    padR.position.set(0.165, 0.75, 0)
 
     const head = new T.Mesh(new T.SphereGeometry(0.095, 12, 10), botMats.head.clone())
     head.position.y = 0.89
@@ -199,21 +246,32 @@ export function createArena(scene, world) {
     head.userData = { botId: idx, hitZone: 'head' }
 
     const helmet = new T.Mesh(
-      new T.SphereGeometry(0.106, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.56),
+      new T.SphereGeometry(0.107, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.58),
       botMats.helmet,
     )
     helmet.position.y = 0.9
     helmet.userData = { botId: idx, hitZone: 'head' }
 
-    const legL = new T.Mesh(new T.BoxGeometry(0.095, 0.44, 0.1), botMats.body)
+    const visor = new T.Mesh(new T.BoxGeometry(0.135, 0.042, 0.04), botMats.visor)
+    visor.position.set(0, 0.895, -0.085)
+    visor.userData = { botId: idx, hitZone: 'head' }
+
+    const legL = new T.Mesh(new T.BoxGeometry(0.095, 0.44, 0.105), botMats.body)
     legL.position.set(-0.07, 0.22, 0)
     legL.castShadow = true
     legL.userData = { botId: idx, hitZone: 'body' }
 
-    const legR = new T.Mesh(new T.BoxGeometry(0.095, 0.44, 0.1), botMats.body)
+    const legR = new T.Mesh(new T.BoxGeometry(0.095, 0.44, 0.105), botMats.body)
     legR.position.set(0.07, 0.22, 0)
     legR.castShadow = true
     legR.userData = { botId: idx, hitZone: 'body' }
+
+    const kneeL = new T.Mesh(new T.BoxGeometry(0.102, 0.07, 0.04), botMats.armor)
+    kneeL.position.set(0, 0.02, -0.05)
+    legL.add(kneeL)
+    const kneeR = new T.Mesh(new T.BoxGeometry(0.102, 0.07, 0.04), botMats.armor)
+    kneeR.position.set(0, 0.02, -0.05)
+    legR.add(kneeR)
 
     const armL = new T.Mesh(new T.BoxGeometry(0.075, 0.3, 0.075), botMats.body)
     armL.position.set(-0.17, 0.62, -0.07)
@@ -225,24 +283,35 @@ export function createArena(scene, world) {
     armR.rotation.x = 0.72
     armR.userData = { botId: idx, hitZone: 'body' }
 
-    const gun = new T.Mesh(new T.BoxGeometry(0.04, 0.05, 0.38), botMats.gun)
-    gun.position.set(0.06, 0.64, -0.24)
+    const gunGroup = new T.Group()
+    gunGroup.position.set(0.06, 0.64, -0.22)
+    const gunBody = new T.Mesh(new T.BoxGeometry(0.036, 0.048, 0.26), botMats.gun)
+    const gunHandguard = new T.Mesh(new T.BoxGeometry(0.04, 0.04, 0.14), botMats.gunWood)
+    gunHandguard.position.set(0, 0, -0.15)
+    const gunBarrel = new T.Mesh(new T.BoxGeometry(0.016, 0.016, 0.2), botMats.gun)
+    gunBarrel.position.set(0, 0.012, -0.27)
+    const gunMag = new T.Mesh(new T.BoxGeometry(0.026, 0.1, 0.045), botMats.gun)
+    gunMag.position.set(0, -0.06, -0.04)
+    gunMag.rotation.x = 0.24
+    const botFlash = new T.Mesh(new T.BoxGeometry(0.06, 0.06, 0.06), botMats.muzzle)
+    botFlash.position.set(0, 0.012, -0.38)
+    botFlash.visible = false
+    gunGroup.add(gunBody, gunHandguard, gunBarrel, gunMag, botFlash)
 
-    // Minimal floating HP bar above bot (visible when damaged)
     const hpBg = new T.Mesh(
       new T.PlaneGeometry(0.38, 0.045),
       new T.MeshBasicMaterial({ color: 0x0b1116, transparent: true, opacity: 0.7, side: T.DoubleSide }),
     )
-    hpBg.position.set(0, 1.12, 0)
+    hpBg.position.set(0, 1.14, 0)
     const hpFill = new T.Mesh(
       new T.PlaneGeometry(0.36, 0.03),
       new T.MeshBasicMaterial({ color: 0x45e585, side: T.DoubleSide }),
     )
-    hpFill.position.set(0, 1.12, 0.002)
+    hpFill.position.set(0, 1.14, 0.002)
     hpBg.visible = false
     hpFill.visible = false
 
-    pivot.add(torso, head, helmet, legL, legR, armL, armR, gun)
+    pivot.add(torso, pouchL, pouchR, padL, padR, head, helmet, visor, legL, legR, armL, armR, gunGroup)
     group.add(hpBg, hpFill)
     botLayer.add(group)
 
@@ -250,7 +319,7 @@ export function createArena(scene, world) {
     const sy = world.height(sx, sz) / METRES
     group.position.set(sx, sy, sz)
 
-    const hitMeshes = [torso, head, helmet, legL, legR, armL, armR]
+    const hitMeshes = [torso, head, helmet, visor, legL, legR, armL, armR]
     return {
       id: idx,
       name: cfg.name,
@@ -262,6 +331,7 @@ export function createArena(scene, world) {
       head,
       legL,
       legR,
+      botFlash,
       hpBg,
       hpFill,
       hitMeshes,
@@ -270,6 +340,7 @@ export function createArena(scene, world) {
       alive: true,
       respawnTimer: 0,
       flashTimer: 0,
+      muzzleTimer: 0,
       walkPhase: Math.random() * Math.PI * 2,
       targetIdx: 1 % cfg.path.length,
       fireCooldown: 1.0 + Math.random() * 1.4,
@@ -286,7 +357,21 @@ export function createArena(scene, world) {
     crateColliders = []
     crateMeshes = []
     bots = []
-    botHitMeshes = []
+
+    if (zone.siteMark) {
+      const m = zone.siteMark
+      const decalMat = new T.MeshBasicMaterial({
+        map: makeSiteDecalTexture(m.text),
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+      })
+      const decal = new T.Mesh(new T.PlaneGeometry(4.2, 4.2), decalMat)
+      decal.rotation.x = -Math.PI / 2
+      decal.position.set(m.x, world.height(m.x, m.z) / METRES + 0.012, m.z)
+      crateLayer.add(decal)
+    }
 
     for (const c of zone.crates) {
       const baseH = world.height(c.x, c.z)
@@ -300,6 +385,14 @@ export function createArena(scene, world) {
       mesh.receiveShadow = true
       crateLayer.add(mesh)
       crateMeshes.push(mesh)
+
+      // Subtle iron corner cap on wood crates
+      if (c.style === 'wood') {
+        const cap = new T.Mesh(new T.BoxGeometry(c.w + 0.03, 0.05, c.d + 0.03), ironFrameMat)
+        cap.position.set(c.x, baseH / METRES + hWorld - 0.025, c.z)
+        crateLayer.add(cap)
+      }
+
       crateColliders.push({
         x: c.x,
         z: c.z,
@@ -311,9 +404,7 @@ export function createArena(scene, world) {
     }
 
     zone.bots.forEach((cfg, idx) => {
-      const bot = buildBot(cfg, idx)
-      bots.push(bot)
-      botHitMeshes.push(...bot.hitMeshes)
+      bots.push(buildBot(cfg, idx))
     })
 
     return zone
@@ -381,12 +472,9 @@ export function createArena(scene, world) {
       bot.alive = false
       bot.respawnTimer = 3.5
       bot.fallAngle = 0
+      bot.botFlash.visible = false
       bot.hpBg.visible = false
       bot.hpFill.visible = false
-      for (const hm of bot.hitMeshes) hm.visible = false
-      // Keep pivot visible briefly during fall-over by toggling only raycastability?
-      // Better: keep meshes visible for fall animation, ignore !bot.alive in getBotHitMeshes().
-      for (const hm of bot.hitMeshes) hm.visible = true
       return { hit: true, killed: true, botName: bot.name }
     }
     return { hit: true, killed: false, botName: bot.name }
@@ -399,6 +487,8 @@ export function createArena(scene, world) {
       bot.alive = true
       bot.respawnTimer = 0
       bot.flashTimer = 0
+      bot.muzzleTimer = 0
+      bot.botFlash.visible = false
       bot.fallAngle = 0
       bot.pivot.rotation.x = 0
       bot.group.visible = true
@@ -423,7 +513,6 @@ export function createArena(scene, world) {
   const dirTmp = new T.Vector3()
 
   function update(dt, playerPos, onPlayerHit) {
-    // Update FX
     for (let i = tracers.length - 1; i >= 0; i--) {
       const tr = tracers[i]
       tr.life -= dt
@@ -450,7 +539,6 @@ export function createArena(scene, world) {
       }
     }
 
-    // Update bots
     for (const bot of bots) {
       if (bot.flashTimer > 0) {
         bot.flashTimer -= dt
@@ -458,6 +546,10 @@ export function createArena(scene, world) {
           bot.torso.material.emissive.setHex(0)
           bot.head.material.emissive.setHex(0)
         }
+      }
+      if (bot.muzzleTimer > 0) {
+        bot.muzzleTimer -= dt
+        if (bot.muzzleTimer <= 0) bot.botFlash.visible = false
       }
 
       if (!bot.alive) {
@@ -516,6 +608,8 @@ export function createArena(scene, world) {
               losRay.far = targetDist
               const blockedByCrate = losRay.intersectObjects(crateMeshes, false).length > 0
               if (!blockedByCrate) {
+                bot.botFlash.visible = true
+                bot.muzzleTimer = 0.06
                 const spread = 0.08
                 const aim = dirTmp
                   .clone()

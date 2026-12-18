@@ -8,7 +8,7 @@
 - 本项目基于上游《漫游犀浦 · 三维西南交大》进行非商业学习与衍生开发，完整保留原仓库 [LICENSE](LICENSE) 与 [THIRD_PARTY.md](THIRD_PARTY.md)，遵循《漫游犀浦 · 非商业使用许可 1.0》。
 - **修改说明**：
   - 导入上游可运行 Three.js + Vite 源码与建模笔记（[docs/modeling.md](docs/modeling.md)），更新 `package.json` 元数据并补充 `.gitignore`。
-  - 新增浏览器端 **CS 实战原型**（`src/fps/`）：支持顶部「CS 实战」按钮或按 `G` / 访问 `?cs` 进入，提供 Pointer Lock 第一人称移动/跳跃/蹲伏/静步、AK-47 / USP-S / 战术匕首 ViewModel、弹道散布与后坐力、A/B/中路三战区掩体、巡逻/还击 Bot、击杀播报与 WebAudio 音效。
+  - 新增浏览器端 **CS 实战原型**（`src/fps/`）：支持顶部「CS 实战」按钮或按 `G` / 访问 `?cs` 进入，提供 Pointer Lock 第一人称移动/跳跃/蹲伏/静步、Blender 实模 **AK-47**（`ak47.glb`）、防滑击锤 **USP-S 消音**、双轴联动 **蝴蝶刀 · 渐变之色**（支持出刀甩刀与 `F` 连按两种转刀检视）、CC0 真实枪械/命中/脚步音效，以及 Poly Haven PBR 建筑与路面贴图增强。
 - 仅限非商业学习、修改、展示与交流，严禁用于任何商业用途；本项目非西南交通大学官方或原作者官方出品。
 
 ## CS 实战操作与 3 人模块分工
@@ -17,7 +17,7 @@
   - **一键双击启动**：在项目根目录直接双击 [双击启动CS.bat](双击启动CS.bat)，会自动安装依赖（如首次运行）、启动本地服务并打开浏览器直达 CS 模式；
   - **命令行启动**：执行 `npm run dev` 后打开 `http://127.0.0.1:5173/?cs`（或访问主页点击顶部 **CS 实战** / 按 `G`）；
   - **离线单文件版**：运行 `npm run build` 后可直接双击打开 `release/SWJTU-CS-Map.html`（无需终端或 Node.js，进入后点击顶部 **CS 实战** 即可）。
-- **按键说明**：`WASD` 移动、`Space` 跳跃、`Shift` 静步、`Ctrl / C` 蹲伏、`左键` 开火/挥刀、`1 / 2 / 3 / Q` 切枪、`R` 换弹、`F` 检视武器、`Esc` 暂停并切换战区/Bot 模式/退出。
+- **按键说明**：`WASD` 移动、`Space` 跳跃、`Shift` 静步、`Ctrl / C` 蹲伏、`左键` 开火/挥刀、`右键` 蝴蝶刀重击、`1 / 2 / 3 / Q` 切枪、`R` 换弹、`F` 连按转蝴蝶刀/检视、`Esc` 暂停并切换战区/Bot 模式/退出。
 - **3 人协作模块划分**：
   - `src/fps/controller.js`：第一人称物理移动、箱体碰撞、射线弹道判定与输入控制
   - `src/fps/weapons.js` & `src/fps/audio.js`：武器 ViewModel 渲染、后坐力动画与 WebAudio 音效

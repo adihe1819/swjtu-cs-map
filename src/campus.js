@@ -44,7 +44,9 @@ export function campus(scene,world,tex){
   bridge(world,334,62,43,1,false)
   bridge(world,259,337,19,1,false)
   const pave=surface(new T.Color(1.65,1.99,2.27),tex.pave)
+  if(tex.paveNorm){pave.normalMap=tex.paveNorm;pave.normalScale=new T.Vector2(.65,.65);pave.roughness=.82}
   const road=surface(new T.Color(1.24,1.28,1.34),tex.road)
+  if(tex.roadNorm){road.normalMap=tex.roadNorm;road.normalScale=new T.Vector2(.6,.6);road.roughness=.84}
   const tiles=canvasMap(1024,1024,c=>{
     for(let i=0;i<8;i++)for(let j=0;j<8;j++){
       const v=167+Math.floor(random()*22)
@@ -63,6 +65,25 @@ export function campus(scene,world,tex){
   tiles.wrapS=tiles.wrapT=T.RepeatWrapping
   tiles.anisotropy=8
   const stone=surface(0xffffff,tiles)
+  stone.roughness=.72
+  if(typeof document!=='undefined'){
+    const tileNorm=canvasMap(512,512,c=>{
+      c.fillStyle='rgb(128,128,255)'
+      c.fillRect(0,0,512,512)
+      for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+        const x=i*64,y=j*64
+        c.fillStyle='rgb(128,96,245)';c.fillRect(x,y,64,2)
+        c.fillStyle='rgb(128,160,245)';c.fillRect(x,y+62,64,2)
+        c.fillStyle='rgb(96,128,245)';c.fillRect(x,y,2,64)
+        c.fillStyle='rgb(160,128,245)';c.fillRect(x+62,y,2,64)
+      }
+    })
+    tileNorm.colorSpace=T.NoColorSpace
+    tileNorm.wrapS=tileNorm.wrapT=T.RepeatWrapping
+    tileNorm.anisotropy=8
+    stone.normalMap=tileNorm
+    stone.normalScale=new T.Vector2(.55,.55)
+  }
   const k=world.kit(0,0,0,'道路与绿化')
   const {box,cylinder,block}=k
   function pad(x,z,w,d,m=pave,r=0,y=-.013){

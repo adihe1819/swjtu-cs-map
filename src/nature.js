@@ -7,20 +7,29 @@ import treeURL from './assets/trees.webp'
 import soilURL from './assets/aerial_grass_rock.webp'
 import paveURL from './assets/pavement_03.webp'
 import roadURL from './assets/asphalt_02.webp'
+import brickDiffURL from './assets/pbr/brick_diff.webp'
+import concreteDiffURL from './assets/pbr/concrete_diff.webp'
+import woodDiffURL from './assets/pbr/wood_diff.webp'
+import woodNormURL from './assets/pbr/wood_norm.webp'
+import paveNormURL from './assets/pbr/pave_norm.webp'
+import roadNormURL from './assets/pbr/road_norm.webp'
 
 const wind={value:0}
 const PI=Math.PI
 export const sunDir=new T.Vector3(.57,.78,.72).normalize()
 export async function assets(){
   const loader = new T.TextureLoader()
-  const [sky,trees,soil,pave,road]=await Promise.all([skyURL,treeURL,soilURL,paveURL,roadURL].map(url=>loader.loadAsync(url)))
+  const [sky,trees,soil,pave,road,brickDiff,concreteDiff,woodDiff,woodNorm,paveNorm,roadNorm]=await Promise.all(
+    [skyURL,treeURL,soilURL,paveURL,roadURL,brickDiffURL,concreteDiffURL,woodDiffURL,woodNormURL,paveNormURL,roadNormURL].map(url=>loader.loadAsync(url))
+  )
   sky.mapping=T.EquirectangularReflectionMapping
-  for(const tex of [sky,trees,soil,pave,road]) tex.colorSpace=T.SRGBColorSpace
-  for(const tex of [soil,pave,road]){
+  for(const tex of [sky,trees,soil,pave,road,brickDiff,concreteDiff,woodDiff]) tex.colorSpace=T.SRGBColorSpace
+  for(const tex of [woodNorm,paveNorm,roadNorm]) tex.colorSpace=T.NoColorSpace
+  for(const tex of [soil,pave,road,brickDiff,concreteDiff,woodDiff,woodNorm,paveNorm,roadNorm]){
     tex.wrapS=tex.wrapT=T.RepeatWrapping
     tex.anisotropy=8
   }
-  return {sky,trees,soil,pave,road}
+  return {sky,trees,soil,pave,road,brickDiff,concreteDiff,woodDiff,woodNorm,paveNorm,roadNorm}
 }
 const bank=[
  [-357,11],[-325,-9],[-293,-10],[-278,4],[-260,29],[-242,61],[-208,65],[-158,62],[-118,47],[-81,22],[-62,19],

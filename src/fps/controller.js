@@ -58,13 +58,14 @@ export function createController({ scene, camera, canvas, world, arena, viewmode
   const ammo = {
     ak47: { mag: WEAPONS.ak47.magSize, reserve: WEAPONS.ak47.reserveMax },
     usps: { mag: WEAPONS.usps.magSize, reserve: WEAPONS.usps.reserveMax },
-    knife: { mag: 0, reserve: 0 },
+    butterfly: { mag: 0, reserve: 0 },
   }
 
   let fireCooldown = 0
   let reloadRemaining = 0
   let reloadTotal = 0
   let sprayHeat = 0
+  let sprayShotIdx = 0
   let recoilKickPitch = 0
   let recoilKickYaw = 0
   let stepAccum = 0
@@ -91,6 +92,7 @@ export function createController({ scene, camera, canvas, world, arena, viewmode
     reloadRemaining = 0
     fireCooldown = 0
     sprayHeat = 0
+    sprayShotIdx = 0
     hud.updateReload(0)
     syncHudAmmo()
   }
@@ -102,6 +104,7 @@ export function createController({ scene, camera, canvas, world, arena, viewmode
     reloadRemaining = 0
     fireCooldown = 0.22
     sprayHeat = 0
+    sprayShotIdx = 0
     hud.updateReload(0)
     viewmodel.select(id)
     syncHudAmmo()
@@ -203,7 +206,7 @@ export function createController({ scene, camera, canvas, world, arena, viewmode
     if (a.mag >= w.magSize || a.reserve <= 0) return
     reloadTotal = w.reloadTime
     reloadRemaining = w.reloadTime
-    audio.playReload()
+    audio.playReload(w.id)
     viewmodel.triggerReload(w.reloadTime)
   }
 
@@ -226,7 +229,7 @@ export function createController({ scene, camera, canvas, world, arena, viewmode
   const tmpFloorPt = new T.Vector3()
   const tmpWorldBox = new T.Vector3()
 
-  function fireOnce() {
+  function fireOnce(isHeavy = false) {
     const w = currentWeapon()
     const a = ammo[w.id]
     if (reloadRemaining > 0) return
@@ -244,9 +247,10 @@ export function createController({ scene, camera, canvas, world, arena, viewmode
       syncHudStats()
     }
 
-    fireCooldown = 60 / w.rpm
-    audio.playShot(w.id)
-    viewmodel.triggerShot(w.id)
+    const rpm = isHeavy && w.heavyRpm ? w.heavyRpm : w.rpm
+    fireCooldown = 60 / rpm
+    audio.playShot(w.id, isHeavy)
+    viewmodel.triggerShot(w.id, isHeavy)
 
     const speed = hypot(vx, vz)
     const crouchFactor = 1 - crouchBlend * 0.42
@@ -258,8 +262,18 @@ export function createController({ scene, camera, canvas, world, arena, viewmode
 
     if (w.mode !== 'melee') {
       sprayHeat = Math.min(1, sprayHeat + (w.id === 'ak47' ? 0.16 : 0.2))
-      recoilKickPitch = Math.min(0.14, recoilKickPitch + w.recoilPitch)
-      recoilKickYaw = clamp(recoilKickYaw + (Math.random() - 0.5) * 2 * w.recoilYaw, -0.08, 0.08)
+      if (w.sprayPattern) {
+        const pat = w.sprayPattern[Math.min(sprayShotIdx, w.sprayPattern.length - 1)]
+        const prev = sprayShotIdx > 0 ? w.sprayPattern[Math.min(sprayShotIdx - 1, w.sprayPattern.length - 1)] : [0, 0]
+        const dPitch = ((pat[1] - prev[1]) * Math.PI) / 180
+        const dYaw = ((pat[0] - prev[0]) * Math.PI) / 180
+        recoilKickPitch = Math.min(0.16, recoilKickPitch + Math.max(w.recoilPitch * 0.45, dPitch * 1.4))
+        recoilKickYaw = clamp(recoilKickYaw - dYaw * 1.4, -0.09, 0.09)
+        sprayShotIdx = Math.min(w.sprayPattern.length - 1, sprayShotIdx + 1)
+      } else {
+        recoilKickPitch = Math.min(0.14, recoilKickPitch + w.recoilPitch)
+        recoilKickYaw = clamp(recoilKickYaw + (Math.random() - 0.5) * 2 * w.recoilYaw, -0.08, 0.08)
+      }
     }
 
     camera.getWorldDirection(tmpDir)
@@ -304,15 +318,17 @@ export function createController({ scene, camera, canvas, world, arena, viewmode
     }
 
     let impactPoint = camera.position.clone().addScaledVector(tmpDir, Math.min(w.range, 120))
+    const isMelee = w.mode === 'melee'
     if (botHit && (!envHit || botHit.distance < envHit.distance)) {
       impactPoint = botHit.point
       const { botId, hitZone } = botHit.object.userData
       const isHead = hitZone === 'head'
-      const dmg = Math.round(w.damage * (isHead ? w.headshotMult : 1))
+      const baseDmg = isHeavy && w.heavyDamage ? w.heavyDamage : w.damage
+      const dmg = Math.round(baseDmg * (isHead ? w.headshotMult : 1))
       const res = arena.damageBot(botId, dmg, isHead)
       if (res.hit) {
         shotsHit += 1
-        audio.playHit(isHead)
+        audio.playHit(isHead, isMelee)
         hud.flashHit(isHead)
         arena.spawnImpact(botHit.point, botHit.face?.normal, true)
         if (res.killed) {
@@ -328,8 +344,9 @@ export function createController({ scene, camera, canvas, world, arena, viewmode
       const normal = envHit.face?.normal
         ? envHit.face.normal.clone().transformDirection(envHit.object?.matrixWorld || new T.Matrix4())
         : new T.Vector3(0, 1, 0)
+      audio.playWorldImpact(isMelee)
       arena.spawnImpact(impactPoint, normal, false)
-      arena.spawnBulletHole(impactPoint, normal)
+      if (!isMelee) arena.spawnBulletHole(impactPoint, normal)
     }
 
     if (w.mode !== 'melee') {
@@ -428,6 +445,7 @@ export function createController({ scene, camera, canvas, world, arena, viewmode
     }
 
     sprayHeat = Math.max(0, sprayHeat - dt * 2.2)
+    if (sprayHeat <= 0.05) sprayShotIdx = 0
     recoilKickPitch *= Math.exp(-dt * 12)
     recoilKickYaw *= Math.exp(-dt * 12)
 
@@ -455,6 +473,7 @@ export function createController({ scene, camera, canvas, world, arena, viewmode
 
   function requestLock() {
     if (!active || deadTimer > 0) return
+    audio.unlock?.()
     try {
       Promise.resolve(canvas.requestPointerLock?.()).catch(() => {})
     } catch {}
@@ -480,10 +499,13 @@ export function createController({ scene, camera, canvas, world, arena, viewmode
   }
 
   function onMouseDown(e) {
-    if (!active || !locked || e.button !== 0 || deadTimer > 0) return
-    mouseDown = true
-    if (fireCooldown <= 0) {
-      fireOnce()
+    if (!active || !locked || deadTimer > 0) return
+    audio.unlock?.()
+    if (e.button === 0) {
+      mouseDown = true
+      if (fireCooldown <= 0) fireOnce(false)
+    } else if (e.button === 2 && currentWeapon().mode === 'melee') {
+      if (fireCooldown <= 0) fireOnce(true)
     }
   }
 
@@ -493,7 +515,7 @@ export function createController({ scene, camera, canvas, world, arena, viewmode
 
   function onWheel(e) {
     if (!active || !locked) return
-    const order = ['ak47', 'usps', 'knife']
+    const order = ['ak47', 'usps', 'butterfly']
     const idx = order.indexOf(currentWeaponId)
     const next = order[(idx + (e.deltaY > 0 ? 1 : order.length - 1)) % order.length]
     selectWeapon(next)
@@ -501,9 +523,10 @@ export function createController({ scene, camera, canvas, world, arena, viewmode
 
   function onKeyDown(e) {
     if (!active) return
+    audio.unlock?.()
     if (e.code === 'Digit1') return selectWeapon('ak47')
     if (e.code === 'Digit2') return selectWeapon('usps')
-    if (e.code === 'Digit3') return selectWeapon('knife')
+    if (e.code === 'Digit3') return selectWeapon('butterfly')
     if (e.code === 'KeyQ' && !e.repeat) return selectWeapon(lastWeaponId)
     if (e.code === 'KeyR' && !e.repeat) return startReload()
     if (e.code === 'KeyF' && !e.repeat) return viewmodel.triggerInspect()
