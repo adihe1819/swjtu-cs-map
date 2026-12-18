@@ -19,6 +19,7 @@ versions/
 *.blend1
 *.blend2
 *.glb
+!src/assets/models/*.glb
 *.zip
 *.mp4
 
