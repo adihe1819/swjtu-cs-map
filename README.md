@@ -12,7 +12,7 @@
 
 1. **克隆仓库并拉取分支**：
    ```bash
-   git clone https://github.com/adihe1819-bot/swjtu-cs-map.git
+   git clone https://github.com/adihe1819/swjtu-cs-map.git
    cd swjtu-cs-map
    git checkout -b feat/your-task
    ```
