@@ -15,6 +15,7 @@ import {campus} from './campus.js'
 import {navigation} from './navigation.js'
 import {drawing} from './drawing.js'
 import {controls} from './interface.js'
+import {createCsMode} from './fps/index.js'
 
 const canvas=document.getElementById('scene'),loading=document.getElementById('loading')
 async function start(){
@@ -75,13 +76,16 @@ async function start(){
     sunDir.set(sunset?-.62:.57,sunset?.25:.78,.72).normalize()
     water.refresh()
     shadowSpan=0
+    fps?.setLighting(sunset)
   }
   lighting(false)
-  let ui
+  let ui, fps
   const nav=navigation(camera,canvas,world,()=>ui?.present(),scene)
   const draft=drawing(scene)
   const query=new URLSearchParams(location.search)
   const home=residence({room,nav,camera,draft,canvas,query})
+  fps=createCsMode({scene,camera,canvas,world,nav})
+  window.addEventListener('resize',()=>fps.resize())
   let spring=false
   function changeSeason(on){
     spring=on
@@ -89,17 +93,18 @@ async function start(){
     shadowSpan=0
     water.refresh()
   }
-  ui=controls(nav,camera,lighting,draft,b=>running=b,home,changeSeason,query)
+  ui=controls(nav,camera,lighting,draft,b=>running=b,home,changeSeason,query,fps)
   const balance=renderBudget(renderer,camera)
   const first=Number(query.get('spot'))
   const bloom=spots.findIndex(s=>s.plaza)
   const dest=query.has('overview')?spots.length-1:query.has('home')?9:Number.isInteger(first)&&first>0&&first<=spots.length?first-1:query.has('spring')?bloom:0
   const indoors=query.has('room')||query.has('home')
   nav.go(dest,query.has('walk')||indoors||(!first&&query.has('spring')),indoors,true)
+  if(query.has('cs'))fps.enter(query.get('zone')||'library')
   function shadows(){
-    const span=nav.walking?46:Math.max(75,Math.round(nav.radius/50)*42+38)
+    const span=(nav.walking||fps.active)?46:Math.max(75,Math.round(nav.radius/50)*42+38)
     if(nav.flying&&shadowSpan!==0)return
-    const ctr=nav.center
+    const ctr=fps.active?camera.position:nav.center
     if(shadowSpan===span && shadowTarget.distanceTo(ctr)<span*.26)return
     shadowSpan=span
     shadowTarget.copy(ctr)
@@ -115,14 +120,15 @@ async function start(){
   let last=0,lastMotion=0
   const prev=new T.Matrix4()
   function frame(t,direct=false){
+    const csActive=fps.active&&direct!==true
     if(direct!==true&&modal.open&&t-last<150)return
-    if(direct!==true)nav.tick(t)
+    if(direct!==true&&!csActive)nav.tick(t)
     // Keep sub-centimetre relief visible at ground level and separate roads
     // from the terrain when the eye is hundreds of metres above the plan.
     const elevation=camera.position.y
     const near=elevation<15?.066:elevation<66?.95:Math.max(3,Math.floor((elevation-40)/20)*13)
     if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix()}
-    const moving=!prev.equals(camera.matrixWorld)||nav.flying
+    const moving=csActive||!prev.equals(camera.matrixWorld)||nav.flying
     if(moving) {lastMotion=t;prev.copy(camera.matrixWorld)}
     if(direct!==true){
       balance(t,moving)
@@ -131,6 +137,7 @@ async function start(){
     const delta=last?Math.min(.11,Math.max(0,(t-last)*.001)):0
     const dt=running&&!draft.visible?delta:0
     last=t
+    if(csActive)fps.update(delta)
     fog.density=.00218/(1+Math.max(0,camera.position.y-48)*.0075)
     shadows()
     sim+=dt
@@ -155,8 +162,9 @@ async function start(){
       water.tick(sim,camera,t,moving&&direct!==true,inside&&(dorm||x>120))
     }
     renderer.render(draft.view(camera),camera)
+    if(csActive)fps.renderViewmodel(renderer)
     home.update()
-    ui.update(t,moving)
+    if(!csActive)ui.update(t,moving)
   }
   frame(performance.now())
   loading.style.opacity='0'

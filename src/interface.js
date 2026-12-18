@@ -3,13 +3,13 @@ import {campusAtlas} from './atlas.js'
 import {say} from './residence.js'
 import {METRES} from './scale.js'
 import * as T from 'three'
-import {createElement,Pause,Play,Flower2,Camera,KeyRound,PencilLine,Trees,BedDouble,Utensils,Box,Bird,Footprints,Sun,Sunset,MapPin,MapPinOff,CircleHelp,Maximize,Minimize,Plus,Minus,Scan,ChevronLeft,ChevronRight,DoorOpen,Images,Map,Expand,X,Mouse,Info,Landmark,University,TrainFront,BookOpen,Medal,School,Bell,Waypoints} from 'lucide'
+import {createElement,Pause,Play,Flower2,Camera,KeyRound,PencilLine,Trees,BedDouble,Utensils,Box,Bird,Footprints,Sun,Sunset,MapPin,MapPinOff,CircleHelp,Maximize,Minimize,Plus,Minus,Scan,ChevronLeft,ChevronRight,DoorOpen,Images,Map,Expand,X,Mouse,Info,Landmark,University,TrainFront,BookOpen,Medal,School,Bell,Waypoints,Crosshair} from 'lucide'
 import {spots,photos} from './spots.js'
 import {chart} from './map.js'
-const icons={Pause,Play,Flower2,Camera,KeyRound,PencilLine,Trees,BedDouble,Utensils,Box,Bird,Footprints,Sun,Sunset,MapPin,MapPinOff,CircleHelp,Maximize,Minimize,Plus,Minus,Scan,ChevronLeft,ChevronRight,DoorOpen,Images,Map,Expand,X,Mouse,Info,Landmark,University,TrainFront,BookOpen,Medal,School,Bell,Waypoints}
+const icons={Pause,Play,Flower2,Camera,KeyRound,PencilLine,Trees,BedDouble,Utensils,Box,Bird,Footprints,Sun,Sunset,MapPin,MapPinOff,CircleHelp,Maximize,Minimize,Plus,Minus,Scan,ChevronLeft,ChevronRight,DoorOpen,Images,Map,Expand,X,Mouse,Info,Landmark,University,TrainFront,BookOpen,Medal,School,Bell,Waypoints,Crosshair}
 const icon=name=>createElement(icons[name],{'stroke-width':1.8})
 const $=id=>document.getElementById(id)
-export function controls(nav,camera,lighting,draft,setRunning,home,changeSeason,query){
+export function controls(nav,camera,lighting,draft,setRunning,home,changeSeason,query,fps){
   const bloom=spots.findIndex(s=>s.plaza)
   let spring=false
   function season(on,announce=false){
@@ -132,6 +132,13 @@ export function controls(nav,camera,lighting,draft,setRunning,home,changeSeason,
   const click=(id,f)=>$(id).onclick=f
   click('aerial',()=>nav.walking&&nav.go(nav.id,false))
   click('walk',()=>!nav.walking&&nav.go(nav.id===spots.length-1?0:nav.id,true))
+  if($('cs-mode-btn')&&fps){
+    click('cs-mode-btn',()=>{
+      if(draft.visible)$('draft').click()
+      if(modal.open)modal.close()
+      fps.enter()
+    })
+  }
   click('reset',()=>nav.go(nav.id))
   click('plus',()=>nav.zoom(.78));click('minus',()=>nav.zoom(1.28))
   click('prev',()=>nav.go(nav.id-1))
@@ -173,7 +180,9 @@ export function controls(nav,camera,lighting,draft,setRunning,home,changeSeason,
     $('full').title=document.fullscreenElement?'退出全屏':'全屏'
   })
   window.addEventListener('keydown',e=>{
+    if(document.body.classList.contains('cs-mode'))return
     if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,textarea,select'))return
+    if(e.code==='KeyG'&&!modal.open&&fps)fps.enter()
     if(e.code==='KeyC'&&!modal.open)showSpring()
     if(e.code==='KeyP'&&!modal.open)$('activity').click()
     if(e.code==='KeyB'&&!modal.open)$('draft').click()

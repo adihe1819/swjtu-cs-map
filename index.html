@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#193c4b">
-  <title>漫游犀浦 · 西南交通大学犀浦校区（个人作品）</title>
+  <title>SWJTU CS Map · 西南交大犀浦校区 3D CS 实战原型</title>
   <link rel="icon" href="data:,">
 </head>
 <body>
@@ -21,6 +21,7 @@
       <div id="modes" class="glass">
         <button id="aerial" class="active" title="俯瞰模式 F"><i data-icon="Bird"></i>俯瞰</button>
         <button id="walk" title="步行模式 F"><i data-icon="Footprints"></i>步行</button>
+        <button id="cs-mode-btn" title="进入 CS 实战模式 G"><i data-icon="Crosshair"></i>CS 实战</button>
       </div>
       <div class="glass" id="tools">
         <button id="sun" title="切换日落光照" aria-label="切换光照"><i data-icon="Sun"></i></button>
@@ -68,6 +69,95 @@
     <div id="modalhead"><h2></h2><button id="close" aria-label="关闭"><i data-icon="X"></i></button></div>
     <div id="content"></div>
   </dialog>
+  <div id="cs-hud" hidden>
+    <div id="cs-dmg-flash"></div>
+    <div id="cs-topbar" class="cs-panel">
+      <div class="cs-top-item"><span class="cs-lbl">战区</span><strong id="cs-zone-name">图书馆广场 · A点</strong></div>
+      <div class="cs-top-item"><span class="cs-lbl">模式</span><strong id="cs-bot-badge">靶场巡逻</strong></div>
+      <div class="cs-top-item"><span class="cs-lbl">击杀</span><strong id="cs-kills">0</strong></div>
+      <div class="cs-top-item"><span class="cs-lbl">爆头</span><strong id="cs-hs">0</strong></div>
+      <div class="cs-top-item"><span class="cs-lbl">命中率</span><strong id="cs-acc">0%</strong></div>
+    </div>
+    <div id="cs-killfeed"></div>
+    <div id="cs-crosshair" style="--gap:6px">
+      <i class="cs-ch-t"></i>
+      <i class="cs-ch-b"></i>
+      <i class="cs-ch-l"></i>
+      <i class="cs-ch-r"></i>
+      <i class="cs-ch-dot"></i>
+    </div>
+    <div id="cs-hitmarker">
+      <i class="cs-hm-a"></i>
+      <i class="cs-hm-b"></i>
+    </div>
+    <div id="cs-reload-bar" hidden>
+      <span>换弹中…</span>
+      <div><i id="cs-reload-fill"></i></div>
+    </div>
+    <div id="cs-death-banner" hidden>已被击倒 · 正在重生…</div>
+    <div id="cs-vitals" class="cs-panel">
+      <div class="cs-vital-row">
+        <span class="cs-vital-tag">HP</span>
+        <strong id="cs-hp">100</strong>
+        <div class="cs-vital-track"><div id="cs-hp-bar" style="width:100%"></div></div>
+      </div>
+      <div class="cs-vital-row">
+        <span class="cs-vital-tag">AP</span>
+        <strong id="cs-armor">100</strong>
+        <div class="cs-vital-track cs-armor"><div id="cs-armor-bar" style="width:100%"></div></div>
+      </div>
+    </div>
+    <div id="cs-weapon-panel" class="cs-panel">
+      <div id="cs-slots">
+        <span data-slot="1" class="active">1 AK-47</span>
+        <span data-slot="2">2 USP-S</span>
+        <span data-slot="3">3 匕首</span>
+      </div>
+      <div class="cs-ammo-line">
+        <span id="cs-weapon-name">AK-47</span>
+        <div><strong id="cs-ammo-mag">30</strong><small id="cs-ammo-reserve">/ 90</small></div>
+      </div>
+    </div>
+    <div id="cs-tip-strip">ESC 暂停/切换战区 · WASD 移动 · Shift 静步 · Ctrl/C 蹲伏 · Space 跳跃 · 1/2/3/Q 切枪 · R 换弹 · F 检视</div>
+    <div id="cs-overlay" hidden>
+      <div class="cs-menu">
+        <div class="cs-menu-head">
+          <h2>SWJTU CS 实战原型</h2>
+          <span>基于西南交大犀浦校区三维场景</span>
+        </div>
+        <div class="cs-menu-group">
+          <label>选择作战区域</label>
+          <div id="cs-zone-select" class="cs-seg">
+            <button data-zone="library" class="active">图书馆广场 · A点</button>
+            <button data-zone="southgate">南门大道 · B点</button>
+            <button data-zone="teaching2">二教前广场 · 中路</button>
+          </div>
+        </div>
+        <div class="cs-menu-group">
+          <label>Bot AI 模式</label>
+          <div id="cs-bot-mode" class="cs-seg">
+            <button data-bot-mode="patrol" class="active">靶场巡逻（不还击）</button>
+            <button data-bot-mode="combat">实战对抗（Bot 还击）</button>
+          </div>
+        </div>
+        <div class="cs-menu-keys">
+          <span><b>左键</b> 开火 / 挥刀</span>
+          <span><b>WASD</b> 移动</span>
+          <span><b>Space</b> 跳跃</span>
+          <span><b>Shift</b> 静步</span>
+          <span><b>Ctrl / C</b> 蹲伏</span>
+          <span><b>1 / 2 / 3 / Q</b> 切换武器</span>
+          <span><b>R</b> 换弹</span>
+          <span><b>F</b> 检视武器</span>
+        </div>
+        <div class="cs-menu-actions">
+          <button id="cs-resume" class="cs-btn-primary">点击进入战斗（锁定鼠标）</button>
+          <button id="cs-reset" class="cs-btn-sec">重置战局</button>
+          <button id="cs-exit" class="cs-btn-sec">返回校园漫游</button>
+        </div>
+      </div>
+    </div>
+  </div>
   <div id="loading"><strong>漫游犀浦</strong><span>个人学习作品 · 场景和距离仅供体验</span><div></div></div>
   <script id="dev-file-entry">if(location.protocol==="file:"){document.querySelector("#loading span").textContent="这是源码入口。请运行 npm run dev，或从 GitHub Releases 下载离线版。";const a=document.createElement("a");a.href="https://github.com/mukiiiina/swjtu-3d/releases/latest";a.textContent="下载离线版";a.style.cssText="pointer-events:auto;color:white";document.getElementById("loading").append(a)}</script>
   <script type="module" src="./src/main.js"></script>

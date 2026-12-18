@@ -6,8 +6,19 @@
 
 - 上游仓库：[mukiiiina/swjtu-3d](https://github.com/mukiiiina/swjtu-3d)（v4.1.0，导入提交 `85d79b6`，原作者：芝士奶盖猪 / `mukiiiina`）
 - 本项目基于上游《漫游犀浦 · 三维西南交大》进行非商业学习与衍生开发，完整保留原仓库 [LICENSE](LICENSE) 与 [THIRD_PARTY.md](THIRD_PARTY.md)，遵循《漫游犀浦 · 非商业使用许可 1.0》。
-- **修改说明**：当前阶段已导入上游可运行 Three.js + Vite 源码与建模笔记（[docs/modeling.md](docs/modeling.md)），更新了 `package.json` 仓库元数据并补充 `.gitignore`，后续将在此基础上开发第一人称持枪射击、碰撞与对战玩法。
+- **修改说明**：
+  - 导入上游可运行 Three.js + Vite 源码与建模笔记（[docs/modeling.md](docs/modeling.md)），更新 `package.json` 元数据并补充 `.gitignore`。
+  - 新增浏览器端 **CS 实战原型**（`src/fps/`）：支持顶部「CS 实战」按钮或按 `G` / 访问 `?cs` 进入，提供 Pointer Lock 第一人称移动/跳跃/蹲伏/静步、AK-47 / USP-S / 战术匕首 ViewModel、弹道散布与后坐力、A/B/中路三战区掩体、巡逻/还击 Bot、击杀播报与 WebAudio 音效。
 - 仅限非商业学习、修改、展示与交流，严禁用于任何商业用途；本项目非西南交通大学官方或原作者官方出品。
+
+## CS 实战操作与 3 人模块分工
+
+- **进入方式**：启动 `npm run dev` 后点击顶部导航栏 **CS 实战**（或按 `G`），也可直接打开 `http://127.0.0.1:5173/?cs`。
+- **按键说明**：`WASD` 移动、`Space` 跳跃、`Shift` 静步、`Ctrl / C` 蹲伏、`左键` 开火/挥刀、`1 / 2 / 3 / Q` 切枪、`R` 换弹、`F` 检视武器、`Esc` 暂停并切换战区/Bot 模式/退出。
+- **3 人协作模块划分**：
+  - `src/fps/controller.js`：第一人称物理移动、箱体碰撞、射线弹道判定与输入控制
+  - `src/fps/weapons.js` & `src/fps/audio.js`：武器 ViewModel 渲染、后坐力动画与 WebAudio 音效
+  - `src/fps/arena.js` & `src/fps/hud.js`：交火战区（图书馆 A 点 / 南门 B 点 / 二教中路）、掩体、Bot AI 与 CS HUD
 
 ## 本地启动与测试
 

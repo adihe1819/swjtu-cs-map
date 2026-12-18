@@ -19,7 +19,7 @@ export function navigation(camera,canvas,world,onChange,scene){
   const ray=new T.Raycaster(), screen=new T.Vector2(), ground=new T.Plane(v(0,1,0),0)
   const desired={yaw:0,pitch:0,zoom:0,x:0,z:0}
   let walking=false,id=0,radius=1,yaw=0,pitch=0,goal=null,tween=null,bookmark=null
-  let crouch=0,rising=false
+  let crouch=0,rising=false,paused=false
   let vx=0,vz=0,previousTime=null,opacity=1,toastTimer,tapTime=-Infinity
   camera.rotation.order='YXZ'
 
@@ -281,6 +281,7 @@ export function navigation(camera,canvas,world,onChange,scene){
     return abs(next-to)<epsilon?to:next
   }
   function tick(now){
+    if(paused)return
     const dt=clamp((now-(previousTime??now))*.001,0,.12)
     previousTime=now
     if(tween){animate(now,dt);return}
@@ -348,7 +349,7 @@ export function navigation(camera,canvas,world,onChange,scene){
     return ray.ray
   }
   canvas.addEventListener('dblclick',e=>{
-    if(walking||tween||!scene||performance.now()-tapTime<420)return
+    if(paused||walking||tween||!scene||performance.now()-tapTime<420)return
     const r=pointRay(e.clientX,e.clientY)
     const buildings=scene.children.filter(o=>o.isGroup&&o.name!=='远景'&&!o.userData.dynamic)
     const hit=ray.intersectObjects(buildings,true)[0],floor=r.intersectPlane(ground,v())
@@ -362,12 +363,14 @@ export function navigation(camera,canvas,world,onChange,scene){
   })
 
   canvas.addEventListener('pointerdown',e=>{
+    if(paused)return
     if(e.button!==0&&e.button!==2)return
     canvas.setPointerCapture?.(e.pointerId)
     fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,moved:false,pan:e.button===2})
     if(fingers.size>1)for(const f of fingers.values())f.moved=true
   })
   canvas.addEventListener('pointermove',e=>{
+    if(paused)return
     const a=fingers.get(e.pointerId)
     if(!a)return
     const dx=e.clientX-a.x,dy=e.clientY-a.y
@@ -394,6 +397,7 @@ export function navigation(camera,canvas,world,onChange,scene){
   })
   const forget=e=>fingers.delete(e.pointerId)
   canvas.addEventListener('pointerup',e=>{
+    if(paused)return
     const a=fingers.get(e.pointerId)
     forget(e)
     if(!a||a.moved||a.pan||tween||fingers.size||hypot(e.clientX-a.x,e.clientY-a.y)>6)return
@@ -409,6 +413,7 @@ export function navigation(camera,canvas,world,onChange,scene){
   canvas.addEventListener('lostpointercapture',forget)
   canvas.addEventListener('pointercancel',forget)
   canvas.addEventListener('wheel',e=>{
+    if(paused)return
     e.preventDefault()
     const unit=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight||640:1
     zoom(exp(clamp(e.deltaY*unit*.00135,-.42,.42)))
@@ -420,9 +425,9 @@ export function navigation(camera,canvas,world,onChange,scene){
   document.addEventListener?.('focusin',e=>{
     if(editing(e.target)||e.target?.closest?.('dialog')){clearInput();sync()}
   })
-  window.addEventListener('keyup',e=>keys.delete(e.code))
+  window.addEventListener('keyup',e=>{if(!paused)keys.delete(e.code)})
   window.addEventListener('keydown',e=>{
-    if(e.defaultPrevented||e.metaKey||e.altKey||e.ctrlKey||document.querySelector('dialog[open]')||
+    if(paused||e.defaultPrevented||e.metaKey||e.altKey||e.ctrlKey||document.querySelector('dialog[open]')||
       editing(document.activeElement)||editing(e.target))return
     if(/^(Key[WASDQE]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)){
       if(e.repeat&&!keys.has(e.code))return
@@ -434,6 +439,7 @@ export function navigation(camera,canvas,world,onChange,scene){
     }else if(!e.repeat&&e.code==='KeyR')go(id)
   })
   const nav={go,pose,tick,zoom,stick,stop,onTap:null,
+    get paused(){return paused},set paused(v){paused=!!v;if(paused){clearInput();sync()}},
     get walking(){return walking},get id(){return id},
     get flying(){return !!tween},get moving(){return moving()},
     get center(){return walking?p:target},get radius(){return radius}}
